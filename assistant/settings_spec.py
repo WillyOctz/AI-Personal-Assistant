@@ -21,6 +21,10 @@ SPEC = {
     "app_search_enabled":   ("Apps", "bool", True,  None, "Search this PC for programs I don't have registered"),
     "app_search_protected": ("Apps", "bool", True,  None, "Also offer programs in Windows/system places (typed approval)"),
     "app_index_hours":      ("Apps", "int",  24, (1, 168), "Hours between background scans for programs"),
+    "app_search_semantic":   ("Apps", "bool", True, None, "Use meaning-based matching for vague program names"),
+    "app_pick_auto":         ("Apps", "int", 85, (50, 100), "Confidence needed to offer one program without a list"),
+    "app_pick_min":          ("Apps", "int", 55, (20, 95), "Lowest confidence worth showing in the list"),
+    "app_search_strict_all": ("Apps", "bool", False, None, "Require typed approval for every program found by search, even in Program Files"),
 }
 
 def get(key):

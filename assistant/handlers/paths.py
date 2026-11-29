@@ -44,40 +44,46 @@ def _perform(target):
     log_file_search("open_path", target["name"], "", target["path"])
     return Reply(say=voice("path.opened", name=target["name"]), styled=True)
 
+def _open_target(target):
+    if target["kind"] == "file" or memory.get_setting("confirm_path_open", False):
+        memory.set_state_value("pending_path_open", {"name": target["name"], "path": target["path"],
+                                                     "source": target.get("source")})
+        return Reply(
+            say=voice("path.confirm", name=target["name"]),
+            detail=f"{target['path']}\nReply yes to open it or no to cancel.",
+            kind="confirm", data={"title": f"Open {target['name']}", "subtitle": target["path"]},
+            needs_confirmation=True, styled=True)
+    return _perform(target)
+
 @command("open_path", "action", prefixes=("open pin ",), matcher=_wants_path,
          help="Open a pinned or Windows folder: open downloads")
 def open_path(ctx):
     name = ctx.rest("open pin ", "go to ", "jump to ", "open ")
     target = pins.resolve(name)
-    
     if not target:
-        return Reply(
-            say=voice("path.notfound", query=name),
-            actions=[button("Show pins", "show pins", style="ghost"),
-                     api_button("Pin a folder…", "pin_folder", style="primary")],
-            styled=True,
-        )
-        
-    if target["kind"] == "file" or memory.get_setting("confirm_path_open", False):
-        memory.set_state_value("pending_path_open", {"name": target["name"], "path": target["path"]})
-        
-        return Reply(
-            say=voice("path.confirm", name=target["name"]),
-            detail=f"{target['path']}\nReply yes to open it or no to cancel.",
-            kind="confirm",
-            data={"title": f"Open {target['name']}", "subtitle": target["path"]},
-            needs_confirmation=True,
-            styled=True,
-        )
-        
-    return _perform(target)
+        return Reply(say=voice("path.notfound", query=name),
+                     actions=[button("Show pins", "show pins", style="ghost"),
+                              api_button("Pin a folder…", "pin_folder", style="primary")], styled=True)
+    return _open_target(target)
+
+@command("open_found_path", "action", prefixes=("open found path ",))
+def open_found_path(ctx):
+    choices = memory.get_state_value("found_path_choices") or []
+    arg = ctx.rest("open found path ")
+    if not arg.isdigit() or not 1 <= int(arg) <= len(choices):
+        return "That choice is no longer available. Ask me to open it again."
+    c = choices[int(arg) - 1]
+    return _open_target({"name": c["name"], "path": c["path"], "source": "found",
+                         "kind": "folder" if c["is_dir"] else "file"})
 
 def _confirmed(pending):
+    if pending.get("source") == "found":                 
+        if not os.path.exists(pending["path"]):
+            return "That place is gone, so I cancelled."
+        return _perform({"name": pending["name"], "path": pending["path"], "source": "found"})
     current = pins.resolve(pending["name"])
-    
     if not current or os.path.normcase(current["path"]) != os.path.normcase(pending["path"]):
         return "That shortcut changed, so I cancelled."
-
     return _perform(current)
 
 confirmable("pending_path_open", _confirmed, lambda pending: f"Cancelled opening: {pending['name']}")

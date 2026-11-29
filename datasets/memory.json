@@ -23613,6 +23613,12 @@
             "command": "chrome",
             "result": "Real app launching is disabled. I would open google chrome using command: chrome",
             "timestamp": "2026-11-26 21:50:17"
+        },
+        {
+            "app_name": "google chrome",
+            "command": "chrome",
+            "result": "Real app launching is disabled. I would open google chrome using command: chrome",
+            "timestamp": "2026-11-29 17:46:03"
         }
     ],
     "app_aliases": {

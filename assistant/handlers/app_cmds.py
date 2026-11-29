@@ -46,6 +46,27 @@ def check_apps(ctx):
                      f"{'' if app.get('allowed') else '   (not allowed)'}")
     return "App check:\n" + "\n".join(lines) + "\nFix a missing one: update app NAME as <full path>"
 
+@command("find_program", "memory", prefixes=("find program ", "programs like "),
+         help="See how I would rank a name: find program hades")
+def find_program(ctx):
+    q = ctx.rest("find program ", "programs like ")
+    if not q:
+        return "Use this format: find program name"
+    found = app_finder.find(q, limit=8)
+    if found["status"] == "blocked":
+        return f"'{found['name']}' is on my never-open list."
+    if not found["candidates"]:
+        why = app_finder.skip_reason(q)
+        return "\n".join([f"Nothing matched '{q}'."] + ([f"Why: {why}."] if why else [])
+                         + ["If it is in a OneDrive-redirected folder, rescan after updating me.",
+                            app_finder.status_text()])
+    lines = [f"Ranking for '{q}'" + (" (category list)" if found.get("kind_only") else "") + ":"]
+    for i, c in enumerate(found["candidates"], 1):
+        p = c["parts"]
+        lines.append(f"{i}. {c['name']}  {c['conf']:.0f}%  [{c['kind']}]  tier={c['tier']}  via {c['source']}\n"
+                     f"   name={p['lex']:.0f}  meaning={p['sem']:.0f}  usage={p['usage']:.0f}  {c['path']}")
+    return "\n".join(lines)
+
 # ---------------------------------------App Usage Actions----------------------------------------------
 
 @command("allow_opening", "action", prefixes=("allow opening ",),

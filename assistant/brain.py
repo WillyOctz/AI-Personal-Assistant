@@ -1655,7 +1655,7 @@ def analyze_intent(user_input):
         target = open_match.group(1)
         if apps.find_app(target):
             return make_analysis("open_app")
-        if not memory.get_website_registry_entry(target) and app_finder.looks_installed(target):
+        if not memory.get_website_registry_entry(target) and (app_finder.looks_installed(target) or app_finder.has_path_match(target)):
             return make_analysis("open_app")
     
     if match_prefix_pattern(text, "debug_memory_search"):
@@ -8040,7 +8040,7 @@ def handle_action_intent(user_input, analysis):
         return result
     
     if intent == "play_game":
-        game_name = extract_entity(user_input, intent)
+        game_name = extract_entity(user_input, intent) 
         
         if not game_name:
             return "Which game should I play?"
@@ -8080,12 +8080,12 @@ def preview_action(user_input, analysis):
         return "ask which app to open"
     
     if intent == "play_game":
-        game_name = extract_entity(user_input, intent)
+        game_name = extract_entity(user_input, intent) or "game"
         
         if game_name:
             return f"play the game: {game_name}"
         
-        return "try to play a game"
+        return handle_action_intent(f"open {game_name}", make_analysis("open_app"))
     
     if intent == "play_music":
         return "play music"
