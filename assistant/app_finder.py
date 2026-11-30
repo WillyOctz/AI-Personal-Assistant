@@ -12,6 +12,7 @@ from pathlib import Path
 from rapidfuzz import fuzz, process
 
 from assistant import app_discovery, memory, settings_spec as S, tools
+from assistant import locator, os_apps
 from assistant.database import get_connection
 from assistant.registry import confirmable
 from assistant import app_discovery, file_index, local_embed, memory, pins, settings_spec as S, tools
@@ -49,7 +50,9 @@ WHY = {
 }
 
 VEC_FILE = Path("db/exe_vectors.npz")
-SOURCE_BONUS = {"registered": 6, "start menu": 4, "app paths": 4, "PATH": 3, "index": 0}
+SOURCE_BONUS = {"registered": 6, "picked": 6, "os app": 5, "start menu": 4, "app paths": 4,
+                "PATH": 3, "uninstall": 2, "index": 0}
+_PREFER = ["registered", "picked", "os app", "start menu", "app paths", "PATH", "uninstall", "index"]
 TIER_RANK = {"trusted": 3, "standard": 0, "risky": -8, "protected": -6}
 
 
@@ -230,13 +233,21 @@ def scan(roots=None, should_stop=None):
     return {"found": total, "stopped": stopped}
 
 def _loop():
-    _stop.wait(FIRST_DELAY)
+    _stop.wait(8)
+    first = True
     while not _stop.is_set():
         try:
+            forced = _force.is_set()
+            if S.get("app_search_enabled") and (forced or os_apps.stale(S.get("app_index_hours"))):
+                os_apps.refresh()
+                _memo["key"] = None
+            if first:
+                _stop.wait(max(0, FIRST_DELAY - 8))
+                first = False
             scanned = False
             last = memory.get_state_value("exe_index_at") or 0
             due = time.time() - last >= S.get("app_index_hours") * 3600
-            if S.get("app_search_enabled") and (_force.is_set() or due or not index_ready()):
+            if S.get("app_search_enabled") and (forced or due or not index_ready()):
                 _force.clear()
                 scan(should_stop=_stop.is_set)
                 scanned = True
@@ -358,6 +369,9 @@ def _valid(item):
     if item["source"] == "registered":
         item["tier"] = "trusted"
         return True
+    if item["path"].lower().startswith("shell:"):
+        item["tier"] = "trusted"
+        return os_apps.is_listed(item["path"])
     if not os.path.isfile(item["path"]):
         return False
     tier = classify(item["path"])
@@ -415,6 +429,16 @@ def _find(q, limit):
                                              limit=15, score_cutoff=75):
                 r = rows[pos]
                 put(r["name"], r["path"], "index", r["depth"], r["mtime"], r["kind"])
+                
+    for r in os_apps.rows():
+        if kind_only or R.lexical(text, r["name"]) >= 55:
+            put(r["name"], os_apps.launch_path(r), "os app" if r["source"] == "start" else "uninstall")
+            
+    floors = {}
+    for p in locator.picked(q):
+        if p["type"] == "app":
+            floors[os.path.normcase(p["path"])] = p["floor"]
+            put(p["name"], p["path"], "picked")
 
     sem = {}
     if not kind_only and S.get("app_search_semantic") and _vec["X"] is not None:
@@ -426,6 +450,7 @@ def _find(q, limit):
     usage, scored = _usage_map(), []
     for it in pool.values():
         lex = 0.0 if kind_only else R.lexical(text, it["name"])
+        lex = max(lex, floors.get(os.path.normcase(it["path"]), 0.0))
         sim = sem.get((it["name"], it["path"]))
         s = R.sem_score(sim) if sim else 0.0
         cnt, last = usage.get(os.path.normcase(it["path"]), (0, 0.0))
@@ -444,11 +469,17 @@ def _find(q, limit):
                 - it["depth"] * 0.5 + 5 * 0.5 ** (age / 180))
         cand = {"type": "app", "name": it["name"], "path": it["path"], "source": it["source"],
                 "tier": it["tier"], "kind": it["kind"], "conf": conf, "rank": rank, "uses": cnt,
-                "registered": it["source"] == "registered", "parts": {"lex": lex, "sem": s, "usage": u}}
+                "registered": it["source"] == "registered", "parts": {"lex": lex, "sem": s, "usage": u, "q": q}}
         k = os.path.normcase(it["path"])
         if k not in best or rank > best[k]["rank"]:
             best[k] = cand
-    ordered = sorted(best.values(), key=lambda c: -c["rank"])[:limit]
+    ordered = sorted(best.values(), key=lambda c: -c["rank"])
+    seen, deduped = {}, []
+    for c in sorted(ordered, key=lambda c: _PREFER.index(c["source"])):    
+        if c["name"] not in seen:
+            seen[c["name"]] = True
+            deduped.append(c)
+    ordered = sorted(deduped, key=lambda c: -c["rank"])[:limit]
     if ordered:
         return {"status": "ok", "candidates": ordered, "kind_only": kind_only, "q": q}
     if not index_ready() or status["running"]:
@@ -471,25 +502,22 @@ def skip_reason(name):
     return None
 
 def _extra_targets(query):
-    q = clean_query()
-    if not q:
-        return []
     try:
-        rows = file_index.find(q, limit=4)
+        rows = locator.search_files(query, limit=5)
     except Exception:
-        log.debug("file index lookup failed", exc_info=True)
+        log.debug("file locator failed", exc_info=True)
         return []
     out = []
     for r in rows:
-        if os.path.splitext(r["path"])[1].lower() in pins.BLOCKED_EXT:
+        ext = os.path.splitext(r["path"])[1].lower()
+        if ext in pins.BLOCKED_EXT or ext in pins.MACRO_EXT:
             continue
-        base = {"name": r["name"], "path": r["path"], "conf": min(95.0, r["match"] * 0.95),
-                "source": "index", "tier": "standard", "registered": False}
+        base = {"name": r["name"], "path": r["path"], "conf": r["conf"], "source": "index",
+                "tier": "standard", "registered": False, "q": query}
         if r.get("project_id"):
             out.append({**base, "type": "project", "kind": "project", "project_id": r["project_id"]})
         else:
-            out.append({**base, "type": "path", "kind": "folder" if r["is_dir"] else "file",
-                        "is_dir": bool(r["is_dir"])})
+            out.append({**base, "type": "path", "kind": r["label"], "is_dir": r["is_dir"]})
     return out
 
 def has_path_match(query):
@@ -507,10 +535,12 @@ def _launching_off(c):
                  actions=[button("Enable app launching", "enable app launching", style="primary")])
 
 def _ask(c):
-    st = os.stat(c["path"])
+    shell = c["path"].lower().startswith("shell:")
+    st = None if shell else os.stat(c["path"])
     strict = c["tier"] in ("risky", "protected") or bool(S.get("app_search_strict_all"))
     pending = {"name": c["name"], "path": c["path"], "tier": c["tier"], "source": c["source"],
-               "size": st.st_size, "mtime": st.st_mtime, "at": time.time(), "strict": strict}
+               "size": st.st_size if st else 0, "mtime": st.st_mtime if st else 0,
+               "at": time.time(), "strict": strict, "q": c.get("q", "")}
     memory.set_state_value("pending_found_app", pending)
     where = f"{c['path']}\nFound via: {c['source']}"
     if not strict:
@@ -608,14 +638,24 @@ def _launch(pending):
     path = pending["path"]
     if not _fresh(pending):
         return "That offer expired, so I cancelled. Ask me again."
-    if not os.path.isfile(path) or classify(path) == "blocked":
-        return "That program is gone or no longer allowed, so I cancelled."
-    st = os.stat(path)
-    if (st.st_size, int(st.st_mtime)) != (pending["size"], int(pending["mtime"])):
-        return "That file changed since I found it, so I cancelled."
+    
+    if path.lower().sttartswith("shell:"):
+        if not os.path.isfile(path) or classify(path) == "blocked":
+            return "That program is gone or no longer allowed, so I cancelled."
+    else:
+        if not os.path.isfile(path) or classify(path) == "blocked":
+            return "That program is gone or no longer allowed, so I cancelled."
+        st = os.stat(path)
+        if (st.st_size, int(st.st_mtime)) != (pending["size"], int(pending["mtime"])):
+            return "That file changed since I found it, so I cancelled."
+    
     if not memory.get_setting("real_app_launching", False):
         return "App launching is off. Say 'enable app launching' first."
+    
     result = tools.open_registered_app(pending["name"], {"command": f'"{path}"'}, True)
+    if result.startswith("Opening") and pending.get("q"):
+        locator.record_pick(pending["q"], {"name": pending["name"], "path": path, "type": "app"})
+
     from assistant import apps
     apps.log_app_launch(pending["name"], path, result)
     _usage["at"] = 0.0
@@ -669,4 +709,5 @@ def status_text():
         f"Scanning now: {'yes (' + str(status['found']) + ' so far)' if status['running'] else 'no'}",
         f"Last scan: {time.strftime('%Y-%m-%d %H:%M', time.localtime(last)) if last else 'not yet'}",
         f"Drives: {', '.join(fixed_drives()) or 'none'}",
+        f"Windows app list: {len(os_apps.rows())} entries",
     ])
