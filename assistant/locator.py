@@ -8,7 +8,7 @@ from datetime import date
 
 from rapidfuzz import fuzz, process
 
-from assistant import doc_rank as D, file_index, memory
+from assistant import files_rank as D, file_index, memory
 
 log = logging.getLogger("nebula.locator")
 

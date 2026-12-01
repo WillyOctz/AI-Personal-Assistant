@@ -21,6 +21,8 @@ ALIASES = {
     "video": "videos", "song": "music", "songs": "music", "home folder": "home",
 }
 
+MACRO_EXT = {".xlsm", ".xlsb", ".xlam", ".xltm", ".docm", ".dotm", ".pptm"}
+
 _ready = False
 _lock = threading.Lock()
 
@@ -193,6 +195,9 @@ def open_path(path):
     
     if os.path.splitext(path)[1].lower() in BLOCKED_EXT:
         return {"ok": False, "reason": "blocked_type"}
+    
+    if os.path.splitext(path)[1].lower() in MACRO_EXT:
+        return {"ok": False, "reason": "macro_file"}
     
     try:
         os.startfile(path)

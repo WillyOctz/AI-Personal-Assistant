@@ -34,3 +34,8 @@ def test_query_parsing():
     assert parse_name_query("report.docx")["exts"] == (".docx",)
     assert parse_name_query("report.docx")["tokens"] == ["report"]
     assert parse_name_query("pdfs")["exts"] == (".pdf",)
+    
+def test_loose_document_phrases():
+    r = parse_locate_query("find the burgen invoice from september")
+    assert r["kind"] == "name" and r["personal"] is True
+    assert parse_locate_query("find the answer to everything") is None

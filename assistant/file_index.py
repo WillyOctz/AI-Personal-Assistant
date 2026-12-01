@@ -446,7 +446,7 @@ def _ensure_cache():
         items.append((row["root"], row["path"], row["name"], row["ext"], row["is_dir"], row["mtime"]))
         
     with _cache_lock:
-        _cache.update(items=items, keys=keys, projects=project_ids, dirty=False)
+        _cache.update(items=items, keys=keys, projects=project_ids, dirty=False, gen=_cache.get("gen", 0) + 1)
         
 
 _syn_cache = {"mtime": None, "map": {}}
@@ -560,6 +560,10 @@ def find(query, limit=8):
     ranked.sort(key=lambda row: row["score"], reverse=True)
     return ranked[:limit]
 
+def is_known_file(path):
+    init_file_index()
+    with _db() as conn:
+        return conn.execute("SELECT 1 FROM file_index WHERE path = ? AND is_dir = 0", (path,)).fetchone() is not None
 
 #------------------------------Projects-----------------------------
 _RECENT_SQL = "ORDER BY MAX(last_activity, COALESCE(last_opened, 0)) DESC"

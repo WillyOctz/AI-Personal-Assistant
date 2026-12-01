@@ -1,7 +1,7 @@
 import os
 import re
 
-from assistant import events, memory, pins, phrase_note
+from assistant import events, memory, pins, phrase_note, locator, file_index
 from assistant.registry import command, confirmable
 from assistant.reply import Reply, api_button, button, copy_button
 from assistant.shared import log_file_search, voice
@@ -30,29 +30,28 @@ def _wants_path(text):
 
 def _perform(target):
     result = pins.open_path(target["path"])
-    
     if not result["ok"]:
         reasons = {
             "not_found": f"that place is gone. Say 'unpin {target['name']}' to forget it.",
             "blocked_type": "I never launch programs or scripts.",
+            "macro_file": "that file can run macros, so I only reveal it. Use the Reveal button.",
         }
         return f"I could not open {target['name']}: {reasons.get(result['reason'], result['reason'])}"
-    
     if target.get("source") == "pin":
         pins.touch(target["name"])
-        
+    if target.get("source") == "found" and target.get("q"):
+        locator.record_pick(target["q"], {"name": target["name"], "path": target["path"], "type": "file"})
     log_file_search("open_path", target["name"], "", target["path"])
     return Reply(say=voice("path.opened", name=target["name"]), styled=True)
 
 def _open_target(target):
     if target["kind"] == "file" or memory.get_setting("confirm_path_open", False):
         memory.set_state_value("pending_path_open", {"name": target["name"], "path": target["path"],
-                                                     "source": target.get("source")})
-        return Reply(
-            say=voice("path.confirm", name=target["name"]),
-            detail=f"{target['path']}\nReply yes to open it or no to cancel.",
-            kind="confirm", data={"title": f"Open {target['name']}", "subtitle": target["path"]},
-            needs_confirmation=True, styled=True)
+                                                     "source": target.get("source"), "q": target.get("q", "")})
+        return Reply(say=voice("path.confirm", name=target["name"]),
+                     detail=f"{target['path']}\nReply yes to open it or no to cancel.", kind="confirm",
+                     data={"title": f"Open {target['name']}", "subtitle": target["path"]},
+                     needs_confirmation=True, styled=True)
     return _perform(target)
 
 @command("open_path", "action", prefixes=("open pin ",), matcher=_wants_path,
@@ -66,6 +65,17 @@ def open_path(ctx):
                               api_button("Pin a folder…", "pin_folder", style="primary")], styled=True)
     return _open_target(target)
 
+@command("open_doc", "action", prefixes=("open doc ",))
+def open_doc(ctx):
+    path = ctx.rest("open doc ").strip('"')
+    if not file_index.is_known_file(path):
+        return "I only open files from folders I've indexed, dear."
+    ext = os.path.splitext(path)[1].lower()
+    if ext in pins.BLOCKED_EXT or ext in pins.MACRO_EXT:
+        return "I only reveal that kind of file, never open it. Use the Reveal button."
+    return _open_target({"name": os.path.basename(path), "path": path, "source": "found",
+                         "kind": "file", "q": locator.last_query()})
+
 @command("open_found_path", "action", prefixes=("open found path ",))
 def open_found_path(ctx):
     choices = memory.get_state_value("found_path_choices") or []
@@ -74,13 +84,13 @@ def open_found_path(ctx):
         return "That choice is no longer available. Ask me to open it again."
     c = choices[int(arg) - 1]
     return _open_target({"name": c["name"], "path": c["path"], "source": "found",
-                         "kind": "folder" if c["is_dir"] else "file"})
+                         "kind": "folder", "q": c.get("q", "") if c["is_dir"] else "file"})
 
 def _confirmed(pending):
-    if pending.get("source") == "found":                 
+    if pending.get("source") == "found":
         if not os.path.exists(pending["path"]):
             return "That place is gone, so I cancelled."
-        return _perform({"name": pending["name"], "path": pending["path"], "source": "found"})
+        return _perform({"name": pending["name"], "path": pending["path"], "source": "found", "q": pending.get("q", "")})
     current = pins.resolve(pending["name"])
     if not current or os.path.normcase(current["path"]) != os.path.normcase(pending["path"]):
         return "That shortcut changed, so I cancelled."

@@ -5,6 +5,8 @@ from assistant import file_index, memory, personality
 from assistant.reply import button, copy_button
 from assistant.tools import TEXT_EXTENSIONS
 
+DOC_OPEN = {".xlsx", ".xls", ".csv", ".pdf", ".docx", ".doc", ".pptx", ".ppt", ".txt", ".md", ".png", ".jpg", ".jpeg"}
+
 def current_timestamp():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -37,6 +39,8 @@ def build_file_items(folder_name, folder_path, entries):
         
         if not is_folder and is_text:
             actions.append(button("Open", f"open file {folder_name} {rel}", style="primary"))
+        elif not is_folder and os.path.splitext(entry["name"])[1].lower() in DOC_OPEN:
+            actions.append(button("Open", f"open doc {full_path}", style="primary"))
             
         actions.append(button("Reveal", f"reveal file {folder_name} {rel}"))
         

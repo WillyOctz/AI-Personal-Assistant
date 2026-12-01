@@ -142,7 +142,7 @@ def extract_dates(text, today=None, relative=False):
 
 def parse_query(text, today=None):
     from assistant.locate_parser import parse_name_query
-    dates, rest = extract_dates(text, today, relative=None)
+    dates, rest = extract_dates(text, today, relative=True)
     spec = parse_name_query(rest)
     toks = [w for tok in spec["tokens"] for w in words(tok) if not w.isdigit() and w not in STOP]
     vocab = _types()
@@ -161,7 +161,7 @@ def parse_query(text, today=None):
         if hit:
             types.add(hit)
         if group:
-            expanded != group
+            expanded |= group
         if not hit and not group:
             entity.append(w)
     if not (entity or types or expanded or spec["exts"] or dates or spec["kind"]):

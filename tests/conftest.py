@@ -2,7 +2,7 @@ import pytest
 
 @pytest.fixture
 def tmp_db(tmp_path, monkeypatch):
-    from assistant import convo_store, database, memory, pins, app_finder
+    from assistant import convo_store, database, memory, pins, app_finder, os_apps, locator
     monkeypatch.setattr(database, "DATABASE_FILE", tmp_path / "t.db")
     monkeypatch.setattr(database, "MEMORY_FILE", tmp_path / "memory.json")
     monkeypatch.setattr(memory, "MEMORY_FILE", tmp_path / "memory.json")
@@ -13,3 +13,7 @@ def tmp_db(tmp_path, monkeypatch):
     monkeypatch.setattr(convo_store, "_ready", False)
     monkeypatch.setattr(pins, "_ready", False)
     monkeypatch.setattr(app_finder, "_ready", False)
+    monkeypatch.setattr(os_apps, "_ready", False)
+    monkeypatch.setitem(os_apps._cache, "rows", None)
+    monkeypatch.setitem(locator._idx, "gen", None)
+    

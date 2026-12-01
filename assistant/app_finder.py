@@ -639,7 +639,7 @@ def _launch(pending):
     if not _fresh(pending):
         return "That offer expired, so I cancelled. Ask me again."
     
-    if path.lower().sttartswith("shell:"):
+    if path.lower().startswith("shell:"):
         if not os.path.isfile(path) or classify(path) == "blocked":
             return "That program is gone or no longer allowed, so I cancelled."
     else:

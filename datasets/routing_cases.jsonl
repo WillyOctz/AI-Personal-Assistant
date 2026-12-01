@@ -13,3 +13,9 @@
 {"text": "allow opening opera", "intent": "allow_opening"}
 {"text": "scan apps", "intent": "scan_apps"}
 {"text": "remember found app", "intent": "remember_found_app"}
+{"text": "find doc burgen invoice", "intent": "find_doc"}
+{"text": "index common folders", "intent": "index_common_folders"}
+{"text": "refresh app list", "intent": "refresh_app_list"}
+{"text": "forget picks", "intent": "forget_picks"}
+{"text": "find the burgen invoice from september", "intent": "locate_item"}
+{"text": "find the answer to everything", "not_intent": "locate_item"}

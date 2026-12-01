@@ -2,6 +2,7 @@ from assistant.tools import get_time, create_reminder, open_app, play_game, safe
 from assistant import memory
 from assistant import chat
 from assistant import apps
+from assistant import locator
 from assistant import personality
 from assistant import handlers, registry
 from assistant import app_finder
@@ -7449,7 +7450,7 @@ def handle_memory_intent(user_input, analysis):
                 styled=True,
             )
             
-        rows = file_index.find(query, limit=8)
+        rows = locator.search_files(query, limit=8) or file_index.find(query, limit=8)
         
         if not info["personal"]:
             rows = [row for row in rows if row["match"] >= 88]

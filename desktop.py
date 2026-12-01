@@ -12,7 +12,7 @@ import urllib.request
 from ctypes import wintypes
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-
+from assistant import locator, os_apps
 
 #-------ENVIRONMENT----------
 ROOT = (
@@ -372,6 +372,7 @@ def main():
     
     notifier.start()
     indexer.start()
+    locator.warm()
     app_finder.start()
     monitor.start()
     convo_worker.start()

@@ -2,7 +2,7 @@ import logging
 import threading
 import time
 
-from assistant import events, file_index, memory, personality, file_vectors
+from assistant import events, file_index, memory, personality, file_vectors, locator
 
 log = logging.getLogger("nebula.indexer")
 
@@ -60,6 +60,7 @@ def run_scan_once(announce=False):
                 log.exception("vector indexing failed")
             
         file_index.invalidate_cache()
+        locator.warm()
         events.publish("today_changed")
         
         status["last"] = {"files": files, "projects": projects}

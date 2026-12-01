@@ -26,6 +26,11 @@ NAME_PATTERNS = [
     rf"{_LEAD}locate\s+{_ART}(?P<q>.+)$",
 ]
 
+LOOSE_PATTERNS = [
+    rf"{_LEAD}(?:find|locate|show|get|pull\s+up|look\s+for|search\s+for)\s+(?:me\s+)?(?:the|a|an|that|those|all)\s+(?P<q>.+)$",
+    rf"{_LEAD}(?:find|locate|show|get|look\s+for)\s+(?:me\s+)?(?P<q>(?:invoices?|receipts?|quotations?|quotes|statements?|payslips?|contracts?|reports?|sales)\b.*)$",
+]
+
 _FILLER = re.compile(r"\b(?:please|for me|again|right now|now|thanks)\b", re.I)
 MAX_WORDS = 8
 
@@ -33,25 +38,28 @@ def _clean(q):
     q = _FILLER.sub(" ", q)
     return re.sub(r"\s+", " ", q).strip(" ?!.,;:'\"")
 
+def _doc_like(query):
+    from assistant import files_rank
+    return files_rank.is_doc_query(query)
+
 def parse_locate_query(text):
     raw = (text or "").strip()
     
     if not raw:
         return None
     
-    for kind, patterns in (("content", CONTENT_PATTERNS), ("name", NAME_PATTERNS)):
+    for kind, patterns in (("content", CONTENT_PATTERNS), ("name", NAME_PATTERNS), ("name", LOOSE_PATTERNS)):
+        loose = patterns is LOOSE_PATTERNS
         for pattern in patterns:
             match = re.match(pattern, raw, re.I)
-            
             if not match:
                 continue
-            
             query = _clean(match.group("q"))
-            
             if not query or len(query.split()) > MAX_WORDS:
                 continue
-            
-            personal = bool(re.search(r"\b(my|our|did i)\b", raw, re.I))
+            if loose and not _doc_like(query):
+                continue
+            personal = loose or bool(re.search(r"\b(my|our|did i)\b", raw, re.I))
             return {"kind": kind, "query": query, "personal": personal}
         
     return None
