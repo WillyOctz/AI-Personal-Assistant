@@ -96,10 +96,11 @@ def wait_for_server(server, timeout=20):
 
 
 #-------------------------WINDOW HELPERS--------------------------------
-def place_window():
+def place_window(w=None, h=None):
+    w, h = w or WIN_W, h or WIN_H
     rect = wintypes.RECT()
     ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0)
-    window.move(rect.right - WIN_W - 16, rect.bottom - WIN_H - 16)
+    window.move(rect.right - w - 16, rect.bottom - h - 16)
     
     
 def show_window():
@@ -200,6 +201,11 @@ class JsApi:
         
     def pin_folder(self):
         pin_folder()
+        
+    def set_size(self, wide):
+        w, h = (940, 720) if wide else (WIN_W, WIN_H)
+        window.resize(w, h)
+        place_window(w, h)
         
 def on_closing():
     if quitting:

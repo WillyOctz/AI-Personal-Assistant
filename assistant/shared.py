@@ -67,6 +67,8 @@ def build_index_items(rows):
         entry = {"name": row["name"], "type": "folder" if row["is_dir"] else "file", "path": row["path"]}
         item = build_file_items(row["root"], root_path, [entry])[0]
         item["meta"] = row.get("snip") or file_index.humanize_age(row["mtime"])
+        item["conf"] = row.get("conf")
+        item["tier"] = row.get("tier")
         
         pid = row.get("project_id")
         

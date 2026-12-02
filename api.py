@@ -3,12 +3,13 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from typing import Any
+from typing import Any, Literal
 from datetime import date
-from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins
+from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog
 from assistant.runtime import BRAIN_LOCK, hooks
 
 import logging
+import mimetypes
 
 from assistant.reply import Reply
 from assistant.brain import (
@@ -41,6 +42,9 @@ app.mount(
     StaticFiles(directory=WEB_DIR),
     name="static",
 )
+
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 class MessageRequest(BaseModel):
     message: str
@@ -223,6 +227,13 @@ class ReminderNotificationCheckResponse(BaseModel):
     overdue: list[ReminderNotificationItemResponse]
     marked_count: int
     
+class UIPrefs(BaseModel):
+    theme: Literal["system", "dark", "light", "contrast"] = "system"
+    text: int = Field(100, ge=80, le=150)
+    motion: Literal["system", "reduce"] = "system"
+    recent: list[str] = Field(default_factory=list)
+    favorites: list[str] = Field(default_factory=list)
+    
 @app.get("/health")
 def health_check():
     try:
@@ -396,6 +407,24 @@ def create_reminder(req: CreateReminderRequest):
         "reminder": result["reminder"],
         "due": result["due"],
     }
+    
+@app.get("/commands")
+def commands_catalog():
+    return catalog.get()
+
+@app.get("/ui/prefs", response_model=UIPrefs)
+def ui_prefs():
+    try:
+        return UIPrefs(**(memory.get_state_value("ui_prefs") or {}))
+    except Exception:
+        return UIPrefs()
+    
+@app.put("/ui/prefs", response_model=UIPrefs)
+def save_ui_prefs(prefs: UIPrefs):
+    prefs.recent = [s[:60] for s in prefs.recent][:12]
+    prefs.favorites = [s[:60] for s in prefs.favorites][:30]
+    memory.set_state_value("ui_prefs", prefs.model_dump())
+    return prefs
     
 @app.post(
     "/reminders/{position}/complete",

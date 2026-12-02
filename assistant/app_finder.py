@@ -583,7 +583,7 @@ def _list_reply(listing, launching, q, kind_only):
                        copy_button("Copy path", c["path"])]
             item_type = "folder" if c["is_dir"] else "file"
         items.append({"name": c["name"], "type": item_type, "path": c["path"], "rel": c["path"],
-                      "meta": meta, "actions": actions})
+                      "meta": meta, "actions": actions, "conf": c["conf"], "tier": c.get("tier")})
         lines.append(f"- {c['name']}  ({meta})  {c['path']}")
     memory.set_state_value("found_app_choices", apps_)
     memory.set_state_value("found_path_choices", paths_)

@@ -18,7 +18,6 @@ CATEGORIES = [
     {"id": "developer", "title": "Developer tools"},
     {"id": "more", "title": "More"},
 ]
-
 # Matching is on whole words of the intent name, so "pending" never matches "pin".
 RULES = [
     ("developer", {"debug", "dataset", "evaluate", "teach", "llm", "audit", "phrases", "model"}),
@@ -40,6 +39,7 @@ OPENS = {"open", "launch", "reveal", "copy", "play"}
 
 _cache = {"sig": None, "data": None}
 
+
 def _tokens(intent):
     return set(intent.split("_"))
 
@@ -56,7 +56,8 @@ def _title(intent):
 
 def _split_help(text):
     head, sep, tail = (text or "").partition(": ")
-    
+    return (head.strip(), tail.strip()) if sep else ((text or "").strip(), "")
+
 def _fields(template, given, example=""):
     given = given or {}
     keys = list(dict.fromkeys(PLACEHOLDER.findall(template) + list(given)))
@@ -64,13 +65,11 @@ def _fields(template, given, example=""):
     for key in keys:
         spec = given.get(key, {})
         spec = {"label": spec} if isinstance(spec, str) else spec
-        out.append({
-            "key": key,
+        out.append({"key": key,
                     "label": spec.get("label") or key.replace("_", " ").capitalize(),
                     "placeholder": spec.get("placeholder") or (example if key == "value" else ""),
                     "optional": bool(spec.get("optional")),
-                    "sample": spec.get("sample", "")
-        })
+                    "sample": spec.get("sample", "")})
     return out
 
 def _overlay():
@@ -83,12 +82,10 @@ def _overlay():
 def _base(patterns, prefixes, help_text="", dev=False, source="legacy"):
     head, example = _split_help(help_text)
     examples = ([example] if example else []) + [p for p in list(patterns)[:2] if p != example]
-    template = patterns[0] if patterns else (prefixes[0] + "{value}" if prefixes else "")
-    return {
-        "title": head, "examples": examples, "template": template, "example": example,
-        "dev": dev, "source": source
-    }
-    
+    template = patterns[0] if patterns else (prefixes[0] + "{value}" if prefixes else example)
+    return {"title": head, "examples": examples, "template": template, "example": example,
+            "dev": dev, "source": source}
+
 def _entry(intent, base, over):
     category = over.get("category") or ("developer" if base.get("dev") else _category(intent))
     template = over.get("template", base.get("template", ""))
@@ -122,10 +119,9 @@ def build():
         if over.get("hide") or not (patterns or prefixes or over):
             continue
         out[intent] = _entry(intent, _base(patterns, prefixes), over)
-    for intent, over in overlay.items():
+    for intent, over in overlay.items():                     
         if intent not in out and not over.get("hide"):
             out[intent] = _entry(intent, {"source": "overlay"}, over)
-    
     commands = [c for c in out.values() if c["template"] or c.get("api")]
     commands.sort(key=lambda c: (c["category"], c["title"].lower()))
     return {"categories": CATEGORIES, "commands": commands}
@@ -135,9 +131,7 @@ def get():
         stamp = OVERLAY_FILE.stat().st_mtime_ns
     except OSError:
         stamp = 0
-        
     sig = (len(registry.COMMANDS), len(intents.VALID_INTENTS), stamp)
     if _cache["sig"] != sig:
         _cache.update(sig=sig, data=build())
     return _cache["data"]
-        
