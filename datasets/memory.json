@@ -23619,6 +23619,12 @@
             "command": "chrome",
             "result": "Real app launching is disabled. I would open google chrome using command: chrome",
             "timestamp": "2026-11-29 17:46:03"
+        },
+        {
+            "app_name": "opera gx browser",
+            "command": "\"C:\\Users\\User\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Opera GX Browser.lnk\"",
+            "result": "Real app launching is disabled. I would open opera gx browser using command: \"C:\\Users\\User\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Opera GX Browser.lnk\"",
+            "timestamp": "2026-12-02 16:20:21"
         }
     ],
     "app_aliases": {
@@ -23811,7 +23817,10 @@
         "assistant": "C:\\Users\\User\\AI_Personal_Assistant",
         "restaurant_website": "D:\\Restaurant_website",
         "backend_java_springboot": "C:\\Users\\User\\Backend_Java_SpringBoot",
-        "test-shops": "C:\\Users\\User\\Backend_Java_SpringBoot\\test-shops"
+        "test-shops": "C:\\Users\\User\\Backend_Java_SpringBoot\\test-shops",
+        "desktop": "C:\\Users\\User\\Desktop",
+        "documents": "C:\\Users\\User\\Documents",
+        "downloads": "C:\\Users\\User\\Downloads"
     },
     "file_search_history": [
         {
