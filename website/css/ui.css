@@ -1,0 +1,91 @@
+:root { --on-accent: #fff; --text-scale: 1; font-size: calc(16px * var(--text-scale)); }
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f6f7fb; --panel: #ffffff; --panel-2: #eceefa; --line: #b9bedb; --text: #1b1d3a;
+    --muted: #494e78; --accent: #5236d6; --on-accent: #ffffff; --focus: #8a4b00; --alert: #b0113c;
+}
+:root[data-theme="contrast"] {
+    color-scheme: dark;
+    --bg: #000; --panel: #000; --panel-2: #141414; --line: #fff; --text: #fff;
+    --muted: #e8e8e8; --accent: #ffe14d; --on-accent: #000; --focus: #4dd2ff; --alert: #ff8a8a;
+}
+:root[data-theme="light"], :root[data-theme="light"] body,
+:root[data-theme="contrast"], :root[data-theme="contrast"] body { background: var(--bg); }
+
+.btn.primary, .send, .msg.user .bubble { color: var(--on-accent); }
+.msg.user .bubble a { color: inherit; }
+
+/* Visible focus everywhere (palette.css removed it on inputs, so this needs !important) */
+:focus-visible { outline: 2px solid var(--focus) !important; outline-offset: 2px; }
+.skip { position: absolute; left: -999px; top: 4px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 10; }
+.skip:focus { left: 8px; }
+
+[data-motion="reduce"] * { animation: none !important; transition: none !important; }
+
+/* Header + views */
+.icon-btn { min-width: 36px; min-height: 36px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; font-size: 1rem; }
+.icon-btn:hover { color: var(--text); background: var(--panel); }
+.views { display: flex; gap: 6px; }
+.views button { flex: 1; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.875rem; }
+.views button[aria-current="page"] { background: var(--panel-2); color: var(--text); font-weight: 700; border-color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#view-commands { overflow-y: auto; }
+
+/* Commands browser */
+.cmd-toolbar { display: flex; gap: 10px; align-items: center; }
+.cmd-toolbar input[type="search"], .palette-box input[type="text"], .cmd-form input, .prefs select {
+    flex: 1; min-width: 0; min-height: 40px; padding: 8px 10px; font-size: 0.9375rem;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
+.cmd-dev { display: flex; gap: 6px; align-items: center; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+.cmd-list { gap: 8px; padding-bottom: 12px; }
+.cmd { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.cmd-head { display: flex; width: 100%; gap: 8px; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-size: 0.9375rem; }
+.cmd-head small { color: var(--muted); font-size: 0.75rem; }
+.cmd-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
+.cmd-desc { margin: 0; color: var(--muted); font-size: 0.8125rem; }
+.cmd-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmd-form { display: flex; flex-direction: column; gap: 8px; }
+.cmd-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--muted); }
+.cmd-group-title { margin: 12px 2px 4px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.tag { padding: 1px 6px; border: 1px solid var(--line); border-radius: 99px; font-size: 0.6875rem; color: var(--muted); }
+.tag.warn { border-color: var(--alert); color: var(--alert); }
+.fav { min-width: 36px; min-height: 36px; }
+
+/* Dialogs */
+.modal { padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); width: min(560px, calc(100vw - 24px)); max-height: 82vh; }
+.modal.small { width: min(420px, calc(100vw - 24px)); }
+.modal::backdrop { background: rgba(0, 0, 0, 0.6); }
+.palette-box { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.palette-list { max-height: 46vh; overflow-y: auto; gap: 2px; }
+.palette-list [role="option"] { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9375rem; }
+.palette-list [aria-selected="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); font-weight: 700; }
+.prefs label { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; }
+.prefs label.inline { flex-direction: row; align-items: center; gap: 8px; }
+.keys { gap: 4px; font-size: 0.8125rem; color: var(--muted); }
+kbd { padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; font-size: 0.75rem; }
+.toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); margin: 0; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel); z-index: 50; }
+
+/* Picker (search results) */
+.file-row { position: relative; }
+.file-row.has-num { padding-left: 30px; }
+.pick-num { position: absolute; left: 0; top: 8px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+.file-row:first-child .pick-num { top: 0; }
+.file-row.is-active { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); }
+.pick-meter { width: 100%; height: 6px; }
+.pick-meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 99px; background: var(--panel-2); }
+.pick-meter::-webkit-meter-optimum-value, .pick-meter::-webkit-meter-suboptimum-value,
+.pick-meter::-webkit-meter-even-less-good-value { background: var(--accent); border-radius: 99px; }
+.pick-tag { margin: 0; font-size: 0.75rem; color: var(--alert); }
+.pick-tag::before { content: "🔒 "; }
+.card[data-keys]:focus-visible { border-radius: 12px; }
+
+/* Wide window: two columns of commands */
+@media (min-width: 760px) {
+    .cmd-list { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+    .messages { padding-inline: 8%; }
+}
+@media (forced-colors: active) {
+    .btn, .chip, .cmd, .tag { border: 1px solid ButtonText; }
+    .palette-list [aria-selected="true"], .file-row.is-active { outline: 2px solid Highlight; }
+}

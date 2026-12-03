@@ -1,79 +1,153 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Nebula</title>
-    <link rel="stylesheet" href="/static/palette.css?v=1">
+    <link rel="stylesheet" href="/static/palette.css?v=2">
+    <link rel="stylesheet" href="/static/css/ui.css?v=1">
 </head>
 <body>
+<a class="skip" href="#message-input">Skip to the message box</a>
 <main class="shell">
     <header class="bar">
-        <div id="orb" class="orb" data-state="idle"></div>
+        <div id="orb" class="orb" data-state="idle" aria-hidden="true"></div>
         <div class="bar-title">
             <strong>Nebula</strong>
-            <span id="status" class="status">Connecting…</span>
+            <span id="status" class="status" role="status">Connecting…</span>
         </div>
-        <a class="icon-link" href="/dev" title="Dev console">⚙</a>
+        <button id="open-palette" class="icon-btn" type="button" aria-label="Search commands (Ctrl+K)" title="Search commands (Ctrl+K)">⌕</button>
+        <button id="open-prefs" class="icon-btn" type="button" aria-label="Display and accessibility settings" title="Display settings">Aa</button>
+        <a class="icon-link" href="/dev" aria-label="Developer console" title="Dev console">⚙</a>
     </header>
 
-    <button id="today-toggle" class="summary" type="button" aria-expanded="false" aria-controls="today">
-        <span id="today-summary">Loading…</span>
-        <span class="chev">▾</span>
-    </button>
+    <nav class="views" aria-label="Views">
+        <button id="nav-chat" type="button" aria-current="page">Chat</button>
+        <button id="nav-commands" type="button">Commands</button>
+    </nav>
 
-    <section id="today" class="today" hidden>
-        <div class="block">
-            <h3>Focus</h3>
-            <p id="focus-line" class="card-line">Not focusing.</p>
-            <p id="goal-line" class="muted" hidden></p>
-            <div id="goal-progress" class="progress" hidden><span id="goal-fill"></span></div>
-            <div class="row">
-                <button id="focus-start" class="btn primary" type="button">Start focus</button>
-                <button id="focus-stop" class="btn danger" type="button" hidden>Stop</button>
+    <section id="view-chat" class="view" aria-label="Chat">
+        <button id="today-toggle" class="summary" type="button" aria-expanded="false" aria-controls="today">
+            <span id="today-summary">Loading…</span>
+            <span class="chev" aria-hidden="true">▾</span>
+        </button>
+
+        <section id="today" class="today" hidden>
+            <div class="block">
+                <h3>Focus</h3>
+                <p id="focus-line" class="card-line">Not focusing.</p>
+                <p id="goal-line" class="muted" hidden></p>
+                <div id="goal-progress" class="progress" hidden><span id="goal-fill"></span></div>
+                <div class="row">
+                    <button id="focus-start" class="btn primary" type="button">Start focus</button>
+                    <button id="focus-stop" class="btn danger" type="button" hidden>Stop</button>
+                </div>
+                <form id="note-form" class="mini-form" hidden>
+                    <label class="sr-only" for="note-input">Focus note</label>
+                    <input id="note-input" type="text" placeholder="Add a focus note" autocomplete="off" required>
+                    <button class="btn" type="submit">Note</button>
+                </form>
             </div>
-            <form id="note-form" class="mini-form" hidden>
-                <input id="note-input" type="text" placeholder="Add a focus note" autocomplete="off" required>
-                <button class="btn" type="submit">Note</button>
-            </form>
+            <div id="activity-block" class="block" hidden>
+                <h3>Today so far</h3>
+                <ul id="activity-list" class="plain-list"></ul>
+            </div>
+            <div class="block">
+                <h3>Reminders</h3>
+                <ul id="reminder-list" class="plain-list"></ul>
+                <form id="reminder-form" class="mini-form">
+                    <label class="sr-only" for="reminder-text">Reminder text</label>
+                    <input id="reminder-text" type="text" placeholder="Add a reminder" autocomplete="off" required>
+                    <label class="sr-only" for="reminder-due">Due date</label>
+                    <input id="reminder-due" type="date">
+                    <button class="btn" type="submit">Add</button>
+                </form>
+            </div>
+            <div id="launch-block" class="block" hidden>
+                <h3>Quick launch</h3>
+                <div id="launch-chips" class="chips wrap"></div>
+            </div>
+        </section>
+
+        <section id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversation"></section>
+
+        <div class="chips">
+            <button class="chip" type="button" data-cmd="daily briefing">Briefing</button>
+            <button class="chip" type="button" data-cmd="show reminders">Reminders</button>
+            <button class="chip" type="button" data-cmd="start focus">Start focus</button>
+            <button class="chip" type="button" data-cmd="focus dashboard">Focus stats</button>
         </div>
 
-        <div id="activity-block" class="block" hidden>
-            <h3>Today so far</h3>
-            <ul id="activity-list" class="plain-list"></ul>
-        </div>
-
-        <div class="block">
-            <h3>Reminders</h3>
-            <ul id="reminder-list" class="plain-list"></ul>
-            <form id="reminder-form" class="mini-form">
-                <input id="reminder-text" type="text" placeholder="Add a reminder" autocomplete="off" required>
-                <input id="reminder-due" type="date" aria-label="Due date">
-                <button class="btn" type="submit">Add</button>
-            </form>
-        </div>
-
-        <div id="launch-block" class="block" hidden>
-            <h3>Quick launch</h3>
-            <div id="launch-chips" class="chips wrap"></div>
-        </div>
+        <form id="chat-form" class="composer">
+            <label class="sr-only" for="message-input">Message Nebula</label>
+            <textarea id="message-input" rows="1" placeholder="Ask Nebula, or press Ctrl+K for commands…" autocomplete="off"></textarea>
+            <button id="send-button" class="send" type="submit">Send</button>
+        </form>
     </section>
 
-    <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
-
-    <div class="chips">
-        <button class="chip" type="button" data-cmd="daily briefing">Briefing</button>
-        <button class="chip" type="button" data-cmd="show reminders">Reminders</button>
-        <button class="chip" type="button" data-cmd="start focus">Start focus</button>
-        <button class="chip" type="button" data-cmd="focus dashboard">Focus stats</button>
-    </div>
-
-    <form id="chat-form" class="composer">
-        <label class="sr-only" for="message-input">Message Nebula</label>
-        <textarea id="message-input" rows="1" placeholder="Ask Nebula, or find something…" autocomplete="off"></textarea>
-        <button id="send-button" class="send" type="submit">Send</button>
-    </form>
+    <section id="view-commands" class="view" aria-label="Commands" hidden>
+        <div class="cmd-toolbar">
+            <label class="sr-only" for="cmd-search">Search commands</label>
+            <input id="cmd-search" type="search" placeholder="Search everything Nebula can do…" autocomplete="off">
+            <label class="cmd-dev"><input id="cmd-dev" type="checkbox"> Developer tools</label>
+        </div>
+        <div id="cmd-cats" class="chips wrap" role="group" aria-label="Filter by category"></div>
+        <p id="cmd-count" class="muted" role="status"></p>
+        <ul id="cmd-list" class="plain-list cmd-list"></ul>
+    </section>
 </main>
-<script src="/static/app.js?v=1"></script>
+
+<dialog id="palette" class="modal" aria-label="Command palette">
+    <div class="palette-box">
+        <label class="sr-only" for="palette-input">Search commands</label>
+        <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list"
+               aria-autocomplete="list" placeholder="Search commands, or type a message…" autocomplete="off">
+        <ul id="palette-list" class="plain-list palette-list" role="listbox" aria-label="Commands"></ul>
+        <div id="palette-form" hidden></div>
+        <p class="muted">↑ ↓ choose · Enter run · Esc close</p>
+    </div>
+</dialog>
+
+<dialog id="confirm" class="modal small" aria-labelledby="confirm-text">
+    <form method="dialog" class="palette-box">
+        <p id="confirm-text"></p>
+        <div class="row">
+            <button class="btn" value="no" autofocus>Cancel</button>
+            <button class="btn danger" value="yes">Run it</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="prefs" class="modal small" aria-labelledby="prefs-title">
+    <form method="dialog" class="palette-box prefs">
+        <h2 id="prefs-title">Display &amp; accessibility</h2>
+        <label>Theme
+            <select id="pref-theme">
+                <option value="system">Follow Windows</option>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="contrast">High contrast</option>
+            </select>
+        </label>
+        <label>Text size <output id="pref-text-out" for="pref-text"></output>
+            <input id="pref-text" type="range" min="85" max="150" step="5">
+        </label>
+        <label class="inline"><input id="pref-motion" type="checkbox"> Reduce motion</label>
+        <button id="pref-wide" class="btn" type="button" aria-pressed="false">Larger window</button>
+        <h3>Keyboard</h3>
+        <ul class="plain-list keys">
+            <li><kbd>Ctrl</kbd>+<kbd>K</kbd> command palette</li>
+            <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> show or hide Nebula</li>
+            <li><kbd>↑</kbd> in the message box: previous message</li>
+            <li><kbd>Ctrl</kbd>+<kbd>↑</kbd> in the message box: jump to the latest results</li>
+            <li>In results: <kbd>↑</kbd><kbd>↓</kbd> move, <kbd>Enter</kbd> open, <kbd>1</kbd>–<kbd>9</kbd> pick</li>
+            <li><kbd>Esc</kbd> close a dialog, or hide the window</li>
+        </ul>
+        <button class="btn primary" value="close">Done</button>
+    </form>
+</dialog>
+
+<p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+<script type="module" src="/static/js/main.js"></script>
 </body>
 </html>
