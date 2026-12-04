@@ -2,7 +2,8 @@ import re
 
 import pytest
 
-from assistant import brain, catalog, registry   # importing brain registers every handler
+from assistant import brain, catalog, registry   
+
 
 COMMANDS = catalog.get()["commands"]
 CATEGORY_IDS = {c["id"] for c in catalog.get()["categories"]}

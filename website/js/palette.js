@@ -20,7 +20,7 @@ export function initPalette() {
         if (q) items.push({ synthetic: true, title: `Ask Nebula: “${q}”`, text: q })
         at = Math.min(at, items.length - 1)
         list.replaceChildren()
-        items.array.forEach((cmd, i) => {
+        items.forEach((cmd, i) => {
             const li = el("li")
             li.id = `pal-${i}`
             li.setAttribute("role", "option")

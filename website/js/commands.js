@@ -109,7 +109,7 @@ function build(cmd, body) {
         }
         body.append(wrap)
     }
-    const fav = ell("button", "btn ghost fav", prefs.favorites.includes(cmd.id) ? "★ Favourite" : "☆ Favourite")
+    const fav = el("button", "btn ghost fav", prefs.favorites.includes(cmd.id) ? "★ Favourite" : "☆ Favourite")
     fav.type = "button"
     fav.setAttribute("aria-pressed", String(prefs.favorites.includes(cmd.id)))
     fav.addEventListener("click", () => {

@@ -1,6 +1,8 @@
-"use strict"
-
-const $ = (id) => document.getElementById(id)
+import { $, el, api } from "./dom.js"
+import { loadPrefs, initPrefsDialog } from "./prefs.js"
+import { initPalette } from "./palette.js"
+import { initCommands } from "./commands.js"
+import { decorateRow, keyboardList } from "./picker.js"
 
 const messagesEl = $("messages")
 const form = $("chat-form")
@@ -38,30 +40,6 @@ const sent = []
 let sentIndex = 0
 
 /* -----------------------Helper------------------------ */
-function el(tag, className, text) {
-    const node = document.createElement(tag)
-    if (className) node.className = className
-    if (text !== undefined && text !== null) node.textContent = text
-    return node
-}
-
-async function api(path, options = {}) {
-    const res = await fetch(path, {
-        headers: { "Content-Type": "application/json" },
-        ...options,
-    })
-
-    let data = null
-    try { data = await res.json() } catch (_) {}
-
-    if (!res.ok) {
-        const detail = data && data.detail
-        throw new Error(typeof detail === "string" ? detail : "Request failed.")
-    }
-
-    return data
-}
-
 function setStatus(text, state) {
     statusEl.textContent = text
     if (state) orb.dataset.state = state
@@ -188,6 +166,14 @@ function addSection(card, title, items, warn) {
     card.appendChild(ul)
 }
 
+function showView(name) {
+    $("view-chat").hidden = name !== "chat"
+    $("view-commands").hidden = name !== "commands"
+    $("nav-chat").setAttribute("aria-current", name === "chat" ? "page" : "false")
+    $("nav-commands").setAttribute("aria-current", name === "commands" ? "page" : "false")
+    if (name === "chat") input.focus(); else $("cmd-search").focus()
+}
+
 function renderBriefing(d) {
     const card = el("div", "card")
 
@@ -211,25 +197,24 @@ function renderBriefing(d) {
 }
 
 function fileRows(items, parent) {
-    for (const item of items || []) {
+    const list = items || []
+    list.forEach((item, i) => {
         const row = el("div", "file-row")
         const icon = item.type === "folder" ? "📁" : "📄"
-
         row.appendChild(el("span", "file-name", `${icon} ${item.name}`))
-
         const path = el("p", "file-path", item.meta ? `${item.rel} · ${item.meta}` : item.rel)
         path.title = item.path
         row.appendChild(path)
-
         if (item.actions && item.actions.length) row.appendChild(renderActions(item.actions))
-
+        decorateRow(row, item, i, list.length)
         parent.appendChild(row)
-    }
+    })
 }
 
 function renderFileList(d) {
     const card = el("div", "card")
     fileRows(d.items, card)
+    keyboardList(card)
     return card
 }
 
@@ -616,6 +601,11 @@ function recall(step) {
 }
 
 input.addEventListener("keydown", (event) => {
+    if (event.ctrlKey && event.key === "ArrowUp") {
+        const lists = messagesEl.querySelectorAll(".card[data-keys]")
+        if (lists.length) { event.preventDefault(); lists[lists.length - 1].focus() }
+        return
+    }
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault()
         form.requestSubmit()
@@ -664,18 +654,32 @@ reminderForm.addEventListener("submit", async (event) => {
     }
 })
 
+$("nav-chat").addEventListener("click", () => showView("chat"))
+$("nav-commands").addEventListener("click", () => showView("commands"))
+
+document.addEventListener("nebula:view", (e) => showView(e.detail))
+document.addEventListener("nebula:run", (e) => { showView("chat"); send(e.detail.command) })
+document.addEventListener("nebula:prefill", (e) => { input.value = e.detail.text; resizeComposer() })
+document.addEventListener("nebula:refresh", () => refreshToday())
+
 document.querySelectorAll("[data-cmd]").forEach((button) => {
     button.addEventListener("click", () => send(button.dataset.cmd))
 })
 
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && window.pywebview) window.pywebview.api.hide()
+    if (event.key === "Escape" || !window.pywebview) return
+    if (event.defaultPrevented || document.querySelector("dialog[open]")) return
+    window.pywebview.api.hide()
 })
 
 window.addEventListener("focus", refreshToday)
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshToday() })
 
 async function init() {
+    await loadPrefs()
+    initPrefsDialog()
+    initPalette()
+    initCommands()
     resizeComposer()
     await refreshToday()
     await loadHistory()
