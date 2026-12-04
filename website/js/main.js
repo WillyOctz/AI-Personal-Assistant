@@ -667,7 +667,7 @@ document.querySelectorAll("[data-cmd]").forEach((button) => {
 })
 
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" || !window.pywebview) return
+    if (event.key !== "Escape" || !window.pywebview) return
     if (event.defaultPrevented || document.querySelector("dialog[open]")) return
     window.pywebview.api.hide()
 })

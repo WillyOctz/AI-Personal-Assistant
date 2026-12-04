@@ -23625,6 +23625,12 @@
             "command": "\"C:\\Users\\User\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Opera GX Browser.lnk\"",
             "result": "Real app launching is disabled. I would open opera gx browser using command: \"C:\\Users\\User\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Opera GX Browser.lnk\"",
             "timestamp": "2026-12-02 16:20:21"
+        },
+        {
+            "app_name": "opera gx browser",
+            "command": "\"C:\\Users\\User\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Opera GX Browser.lnk\"",
+            "result": "Real app launching is disabled. I would open opera gx browser using command: \"C:\\Users\\User\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Opera GX Browser.lnk\"",
+            "timestamp": "2026-12-04 15:43:57"
         }
     ],
     "app_aliases": {
