@@ -4,6 +4,7 @@ SPEC = {
     "confirm_path_open":     ("Confirmations", "bool", False, None, "Ask before opening a pinned file/folder"),
     "confirm_project_open":  ("Confirmations", "bool", True,  None, "Ask before opening a project"),
     "confirm_app_launching": ("Confirmations", "bool", True,  None, "Ask before launching a registered app"),
+    "hotkey_opens_search": ("Window", "bool", False, None, "Ctrl+Alt+Space opens the search box right away"),
     "index_enabled":  ("Indexing", "bool", True, None, "Scan registered folders in the background"),
     "index_content":  ("Indexing", "bool", True, None, "Read file contents for text search"),
     "index_vectors":  ("Indexing", "bool", True, None, "Embed files for 'similar' search"),

@@ -680,7 +680,7 @@ def approve(name):
     pending = memory.get_state_value("pending_found_app")
     if not pending:
         return "Nothing is waiting for approval."
-    if clean_query(name) != pending["name"].lower():
+    if clean_query(name) != clean_query(pending["name"]):
         return f"That doesn't match what I'm holding: {pending['name']}."
     memory.clear_state_value("pending_found_app")
     return _launch(pending)

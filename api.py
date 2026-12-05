@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Any, Literal
 from datetime import date
-from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog
+from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog, approvals
 from assistant.runtime import BRAIN_LOCK, hooks
 
 import logging
@@ -407,6 +407,11 @@ def create_reminder(req: CreateReminderRequest):
         "reminder": result["reminder"],
         "due": result["due"],
     }
+    
+@app.get("/pending")
+def pending_approvals():
+    items = approvals.current()
+    return {"count": len(items), "items": items}
     
 @app.get("/commands")
 def commands_catalog():
