@@ -23,8 +23,19 @@
 
     <nav class="views" aria-label="Views">
         <button id="nav-chat" type="button" aria-current="page">Chat</button>
+        <button id="nav-files" type="button">Files</button>
+        <button id="nav-focus" type="button">Focus</button>
+        <button id="nav-apps" type="button">Apps</button>
         <button id="nav-commands" type="button">Commands</button>
     </nav>
+
+    <section id="approval" class="approval" role="region" aria-label="Waiting for your approval" hidden>
+        <h2 id="approval-title"></h2>
+        <p id="approval-detail" class="approval-detail"></p>
+        <p id="approval-more" class="muted"></p>
+        <div id="approval-actions" class="actions"></div>
+        <span id="approval-live" class="sr-only" aria-live="assertive"></span>
+    </section>
 
     <section id="view-chat" class="view" aria-label="Chat">
         <button id="today-toggle" class="summary" type="button" aria-expanded="false" aria-controls="today">
@@ -83,6 +94,72 @@
             <textarea id="message-input" rows="1" placeholder="Ask Nebula, or press Ctrl+K for commands…" autocomplete="off"></textarea>
             <button id="send-button" class="send" type="submit">Send</button>
         </form>
+    </section>
+
+    <section id="view-files" class="view panel" aria-label="Files" hidden>
+        <form id="files-form" class="panel-form">
+            <div class="row">
+                <label class="sr-only" for="files-q">Find a file or folder</label>
+                <input id="files-q" type="search" placeholder="Find a file or folder, e.g. burgen invoice september" autocomplete="off" required>
+                <button class="btn primary" type="submit">Find</button>
+            </div>
+            <fieldset class="seg">
+                <legend class="sr-only">Search in</legend>
+                <label><input type="radio" name="files-mode" value="name" checked> Names</label>
+                <label><input type="radio" name="files-mode" value="content"> Inside files</label>
+                <label><input type="checkbox" id="files-explain"> Show ranking</label>
+            </fieldset>
+        </form>
+        <div id="files-quick" class="chips wrap"></div>
+        <div id="files-results" class="panel-results" aria-live="polite"></div>
+    </section>
+
+    <section id="view-focus" class="view panel" aria-label="Focus" hidden>
+        <div class="card">
+            <p id="fp-status" class="card-line strong">Not focusing.</p>
+            <p id="fp-since" class="muted" hidden></p>
+            <p id="fp-notes" class="muted"></p>
+            <p id="fp-goal" class="muted" hidden></p>
+            <div id="fp-progress" class="progress" hidden><span id="fp-fill"></span></div>
+        </div>
+        <form id="fp-start-form" class="mini-form">
+            <label class="sr-only" for="focus-task-input">What to focus on</label>
+            <input id="focus-task-input" type="text" placeholder="What are you focusing on? (optional)" autocomplete="off">
+            <button class="btn primary" type="submit">Start</button>
+        </form>
+        <button id="fp-stop" class="btn danger" type="button" hidden>Stop focus</button>
+        <form id="fp-note-form" class="mini-form" hidden>
+            <label class="sr-only" for="fp-note">Focus note</label>
+            <input id="fp-note" type="text" placeholder="Add a focus note" autocomplete="off" required>
+            <button class="btn" type="submit">Note</button>
+        </form>
+        <form id="fp-goal-form" class="mini-form">
+            <label class="sr-only" for="fp-goal-input">Daily focus goal</label>
+            <input id="fp-goal-input" type="text" placeholder="Daily goal, e.g. 30 minutes" autocomplete="off" required>
+            <button class="btn" type="submit">Set goal</button>
+        </form>
+        <div id="focus-quick" class="chips wrap"></div>
+        <div id="focus-results" class="panel-results" aria-live="polite"></div>
+        <h3>Recent sessions</h3>
+        <ul id="fp-sessions" class="plain-list"></ul>
+    </section>
+
+    <section id="view-apps" class="view panel" aria-label="Apps" hidden>
+        <form id="apps-form" class="panel-form">
+            <div class="row">
+                <label class="sr-only" for="apps-q">Open a program, website or folder</label>
+                <input id="apps-q" type="search" placeholder="Open a program, website or folder, e.g. opera" autocomplete="off" required>
+                <button class="btn primary" type="submit">Open</button>
+            </div>
+        </form>
+        <p id="apps-status" class="muted"></p>
+        <div id="apps-toggles" class="chips wrap"></div>
+        <div id="apps-quick" class="chips wrap"></div>
+        <div id="apps-results" class="panel-results" aria-live="polite"></div>
+        <h3>Registered apps</h3>
+        <ul id="apps-list" class="plain-list"></ul>
+        <h3>Websites</h3>
+        <ul id="sites-list" class="plain-list"></ul>
     </section>
 
     <section id="view-commands" class="view" aria-label="Commands" hidden>
