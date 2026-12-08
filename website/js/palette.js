@@ -85,4 +85,5 @@ export function initPalette() {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open() }
     })
     $("open-palette").addEventListener("click", open)
+    return { open }
 }

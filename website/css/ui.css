@@ -1,4 +1,4 @@
-:root { --on-accent: #fff; --text-scale: 1; font-size: calc(16px * var(--text-scale)); }
+:root { --on-accent: #000; --text-scale: 1; font-size: calc(16px * var(--text-scale)); }
 
 :root[data-theme="light"] {
     color-scheme: light;

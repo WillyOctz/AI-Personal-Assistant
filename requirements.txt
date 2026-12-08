@@ -15,3 +15,7 @@ watchdog
 psutil
 fastembed
 numpy
+
+# playwright
+pytest-playwright
+axe-playwright-python

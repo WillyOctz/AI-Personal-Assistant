@@ -52,8 +52,10 @@ from PIL import Image, ImageDraw
 
 from assistant.guard import SESSION_TOKEN, make_guard
 from assistant.runtime import hooks, ui_state, BRAIN_LOCK
+from assistant import settings_spec as S
 
 HOTKEY = "ctrl+alt+space"
+HOTKEY_SEARCH = "ctrl+alt+k"
 WIN_W, WIN_H = 420, 680
 
 window = None
@@ -109,7 +111,7 @@ def show_window():
     place_window()
     ui_state["visible"] = True
     try:
-        window.evaluate_js("document.getElementById('message-input')?.focus()")
+        ui_call("focusMain")
     except Exception:
         pass
     
@@ -118,7 +120,12 @@ def hide_window():
     ui_state["visible"] = False
     
 def toggle_window():
-    hide_window() if ui_state["visible"] else show_window()
+    if ui_state["visible"]:
+        hide_window()
+        return
+    show_window()
+    if S.get("hotkey_opens_search"):
+        ui_call("openPalette")
     
 def add_folder(icon=None, item=None):
     """Native folder picker -> register -> scan. Callable from tray and from the UI button."""
@@ -215,6 +222,22 @@ def on_closing():
 
 
 #------------------------------------------TRAY----------------------------
+def ui_call(name, *args):
+    try:
+        window.evaluate_js(f"fwindow.nebula && window.nebula.{name}({', '.join(json.dumps(a) for a in args)})")
+    except Exception:
+        log.exception("ui_call %s failed", name)
+        
+def open_ui(view=None, palette=False):
+    show_window()
+    if palette:
+        ui_call("openPalette")
+    elif view:
+        ui_call("showView", view)
+        
+def open_view(name):
+    return lambda icon, item: open_ui(view=name)
+
 def make_icon(color="#7c5cff", size=64):
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
@@ -315,6 +338,14 @@ def build_tray():
                 pystray.MenuItem("Normal", set_verbosity("normal"), checked=verbosity_is("normal"), radio=True),
                 pystray.MenuItem("Chatty", set_verbosity("chatty"), checked=verbosity_is("chatty"), radio=True),
             )),
+            pystray.MenuItem("Search commands…  (Ctrl+Alt+K)", lambda icon, item: open_ui(palette=True)),
+            pystray.MenuItem("Open", pystray.Menu(
+                pystray.MenuItem("Chat", open_view("chat")),
+                pystray.MenuItem("Files", open_view("files")),
+                pystray.MenuItem("Focus", open_view("focus")),
+                pystray.MenuItem("Apps", open_view("apps")),
+                pystray.MenuItem("Commands", open_view("commands")),
+            )),
             pystray.MenuItem("Pause notifications", toggle_pause,
                              checked=lambda item: memory.get_setting("notifications_paused", False)),
             pystray.MenuItem("Track activity", toggle_monitor,
@@ -398,6 +429,7 @@ def main():
     
     try:
         keyboard.add_hotkey(HOTKEY, toggle_window)
+        keyboard.add_hotkey(HOTKEY_SEARCH, lambda: open_ui(palette=True))
     except Exception:
         log.exception("Could not register hotkey")
         

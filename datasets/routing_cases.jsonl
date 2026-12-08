@@ -19,3 +19,13 @@
 {"text": "forget picks", "intent": "forget_picks"}
 {"text": "find the burgen invoice from september", "intent": "locate_item"}
 {"text": "find the answer to everything", "not_intent": "locate_item"}
+{"text": "where is my burgen invoice september", "intent": "locate_item"}
+{"text": "where did i write about login bug", "intent": "search_file_content"}
+{"text": "find doc burgen invoice", "intent": "find_doc"}
+{"text": "focus on essay draft", "intent": "start_focus_task"}
+{"text": "focus note distracted", "intent": "add_focus_note"}
+{"text": "set focus goal 30 minutes", "intent": "set_focus_goal"}
+{"text": "weekly focus stats", "intent": "weekly_focus_stats"}
+{"text": "focus streak", "intent": "focus_streak"}
+{"text": "enable website opening", "intent": "enable_website_opening"}
+{"text": "allow opening opera", "intent": "allow_opening"}

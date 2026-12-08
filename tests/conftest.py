@@ -1,5 +1,8 @@
 import pytest
 
+import os
+collect_ignore = [] if os.environ.get("NEBULA_E2E") else ["e2e"]
+
 @pytest.fixture
 def tmp_db(tmp_path, monkeypatch):
     from assistant import convo_store, database, memory, pins, app_finder, os_apps, locator

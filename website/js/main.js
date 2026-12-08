@@ -1,8 +1,10 @@
-import { $, el, api } from "./dom.js"
+import { $, el, api, toast } from "./dom.js"
 import { loadPrefs, initPrefsDialog } from "./prefs.js"
 import { initPalette } from "./palette.js"
 import { initCommands } from "./commands.js"
 import { decorateRow, keyboardList } from "./picker.js"
+import { initPanels } from "./panels.js"
+import { initApprovals, refreshPending } from "./approvals.js"
 
 const messagesEl = $("messages")
 const form = $("chat-form")
@@ -117,6 +119,7 @@ async function runAction(a, button, row) {
     if (a.type === "prefill") {
         input.value = a.value || ""
         resizeComposer()
+        if (row.closest(".panel-results")) showView("chat")
         input.focus()
         return
     }
@@ -127,6 +130,13 @@ async function runAction(a, button, row) {
         if (fn) fn()
         else flash(button, "Desktop only")
 
+        return
+    }
+
+    const panel = row.closest(".panel-results")
+    if (panel) {
+        row.querySelectorAll("button").forEach((b) => { b.disabled = true })
+        askInto(panel, a.command)
         return
     }
 
@@ -141,6 +151,13 @@ async function runAction(a, button, row) {
 }
 
 /* -------------------------------------CARD RENDERERS---------------------------- */
+const VIEWS = ["chat", "files", "focus", "apps", "commands"]
+const MAIN_FOCUS = { chat: "message-input", files: "files-q", focus: "focus-task-input", apps: "apps-q", commands: "cmd-search" }
+let currentView = "chat"
+let palette = null
+
+function focusMain() { const n = $(MAIN_FOCUS[currentView]); if (n) n.focus() }
+
 function progressBar(percent) {
     const bar = el("div", "progress")
     const fill = document.createElement("span")
@@ -167,11 +184,20 @@ function addSection(card, title, items, warn) {
 }
 
 function showView(name) {
-    $("view-chat").hidden = name !== "chat"
-    $("view-commands").hidden = name !== "commands"
-    $("nav-chat").setAttribute("aria-current", name === "chat" ? "page" : "false")
-    $("nav-commands").setAttribute("aria-current", name === "commands" ? "page" : "false")
-    if (name === "chat") input.focus(); else $("cmd-search").focus()
+    currentView = name
+    for (const v of VIEWS) {
+        $(`view-${v}`).hidden = v !== name
+        $(`nav-${v}`).setAttribute("aria-current", v === name ? "page" : "false")
+    }
+    focusMain()
+    document.dispatchEvent(new CustomEvent("nebula:viewchanged", { detail: name }))
+}
+for (const v of VIEWS) $(`nav-${v}`).addEventListener("click", () => showView(v))
+
+window.nebula = {
+    openPalette: () => { if (palette) palette.open() },
+    showView: (name) => { if (VIEWS.includes(name)) showView(name) },
+    focusMain: () => { focusMain() },
 }
 
 function renderBriefing(d) {
@@ -363,7 +389,7 @@ const RENDERERS = {
     recap: renderRecap,
 }
 
-function renderReply(reply) {
+function buildReply(reply) {
     const m = el("article", "msg assistant")
     const renderer = RENDERERS[reply.kind]
 
@@ -378,12 +404,15 @@ function renderReply(reply) {
     if (reply.actions && reply.actions.length) {
         m.appendChild(renderActions(reply.actions))
     }
+    return m
+}
 
-    messagesEl.appendChild(m)
+function renderReply(reply) {
+    messagesEl.appendChild(buildReply(reply))
     scrollDown()
 }
 
-/* -------------------------SENDING---------------------------- */
+/* -------------------------SENDING and APPROVALS---------------------------- */
 function setBusy(value) {
     busy = value
     sendButton.disabled = value
@@ -412,6 +441,38 @@ async function send(text, { echo = true} = {}) {
         setBusy(false)
         refreshToday()
         input.focus()
+    }
+}
+
+async function askInto(container, command) {
+    container.setAttribute("aria-busy", "true")
+    container.replaceChildren(el("p", "muted", "Working…"))
+    try {
+        const reply = await api("/chat", { method: "POST", body: JSON.stringify({ message: command }) })
+        container.replaceChildren(buildReply(reply))
+        setStatus("Connected")
+        return reply
+    } catch (err) {
+        container.replaceChildren(el("p", "muted", `Error: ${err.message}`))
+        return null
+    } finally {
+        container.removeAttribute("aria-busy")
+        refreshToday()
+        refreshPending()
+    }
+}
+
+async function answerApproval(command) {
+    addUser(command)
+    try {
+        const reply = await api("/chat", { method: "POST", body: JSON.stringify({ message: command }) })
+        renderReply(reply)
+        toast(String(reply.say || reply.response || "").split("\n")[0].slice(0, 140))
+    } catch (err) {
+        toast(`Could not do that: ${err.message}`)
+    } finally {
+        refreshToday()
+        refreshPending()
     }
 }
 
@@ -672,19 +733,22 @@ document.addEventListener("keydown", (event) => {
     window.pywebview.api.hide()
 })
 
-window.addEventListener("focus", refreshToday)
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshToday() })
+window.addEventListener("focus", () => { refreshToday(); refreshPending() })
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshToday(); refreshPending() } })
+setInterval(() => { if (!document.hidden) refreshPending() }, 150000)
 
 async function init() {
     await loadPrefs()
     initPrefsDialog()
-    initPalette()
+    palette = initPalette()
+    initPanels({ askInto })
+    initApprovals({ answer: answerApproval })
     initCommands()
     resizeComposer()
     await refreshToday()
     await loadHistory()
+    await refreshPending()
     connectEvents()
-    input.focus()
 }
 
 init()
