@@ -7,7 +7,7 @@ from datetime import date, datetime
 from assistant import events, file_index, focus, llm, memory, monitor, personality, toasts
 from assistant.notifier import _quiet_now
 from assistant.reply import button
-from assistant.runtime import BRAIN_LOCK, ui_state
+from assistant.runtime import BRAIN_LOCK, ui_state, attended
 
 log = logging.getLogger("nebula.companion")
 
@@ -80,7 +80,7 @@ def _deliver(kind, say, actions, counted=True):
     chat_actions = list(actions) + [button("Not now", "companion snooze", style="ghost")]
     events.publish("notify", {"text": say, "actions": chat_actions})
     
-    if not ui_state["visible"]: # hidden window
+    if not attended(): # hidden window
         commands = [(a["label"], a["command"]) for a in actions if a.get("type", "command") == "command"]
         toasts.nudge_toast("Nebula", say, commands)
         

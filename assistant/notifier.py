@@ -3,7 +3,7 @@ import threading
 from datetime import datetime
 
 from assistant import events, memory, toasts
-from assistant.runtime import BRAIN_LOCK, hooks, ui_state
+from assistant.runtime import BRAIN_LOCK, hooks, ui_state, attended
 
 log = logging.getLogger("nebula.notifier")
 CHECK_EVERY = 30
@@ -37,7 +37,7 @@ def check_once():
     
     events.publish("notify", {"text": _format(result)})
     
-    if ui_state["visible"]:
+    if attended():
         return
     
     verbosity = memory.get_setting("verbosity", "normal")

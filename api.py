@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from typing import Any, Literal
 from datetime import date
 from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog, approvals
-from assistant.runtime import BRAIN_LOCK, hooks
+from assistant.runtime import BRAIN_LOCK, hooks, ui_state
 
 import logging
 import mimetypes
@@ -227,6 +227,10 @@ class ReminderNotificationCheckResponse(BaseModel):
     overdue: list[ReminderNotificationItemResponse]
     marked_count: int
     
+class AttentionReport(BaseModel):
+    visible: bool
+    focused: bool
+    
 class UIPrefs(BaseModel):
     theme: Literal["system", "dark", "light", "contrast"] = "system"
     text: int = Field(100, ge=80, le=150)
@@ -423,6 +427,21 @@ def ui_prefs():
         return UIPrefs(**(memory.get_state_value("ui_prefs") or {}))
     except Exception:
         return UIPrefs()
+    
+@app.post("/ui/attention")
+def ui_attention(report: AttentionReport):
+    ui_state["page_visible"] = report.visible
+    ui_state["focused"] = report.focused
+    return {"ok": True}
+
+@app.post("/notices")
+def notices(since: int = 0):
+    return {"items": events.history(max(0, since)), "last": events.last_id()}
+
+@app.delete("/notices")
+def clear_notices():
+    events.clear()
+    return {"ok": True}
     
 @app.put("/ui/prefs", response_model=UIPrefs)
 def save_ui_prefs(prefs: UIPrefs):
