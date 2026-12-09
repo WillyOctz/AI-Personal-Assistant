@@ -1,8 +1,18 @@
 import { $, api } from "./dom.js"
 
-export const prefs = { theme: "system", text: 100, motion: "system", recent: [], favorites: [] }
+export const prefs = { theme: "system", text: 100, motion: "system", recent: [], favorites: [], panels: {} }
 const dark = window.matchMedia("(prefers-color-scheme: dark)")
 let timer
+
+export const panelGet = (name) => prefs.panels[name] || {}
+export function panelSet(name, patch) {
+    prefs.panels = { ...prefs.panels, [name]: { ...panelGet(name), ...patch } }
+    save()
+}
+export function panelsClear() {
+    prefs.panels = {}
+    save()
+}
 
 export function apply() {
     const root = document.documentElement
@@ -46,6 +56,11 @@ export function initPrefsDialog() {
     out.textContent = `${prefs.text}%`
     motion.checked = prefs.motion === "reduce"
     $("open-prefs").addEventListener("click", () => dlg.showModal())
+    $("pref-forget").addEventListener("click", () => {
+        panelsClear()
+        document.dispatchEvent(new Event("nebula:panelsreset"))
+        toast("Remembered searches cleared.")
+    })
     theme.addEventListener("change", () => set("theme", theme.value))
     text.addEventListener("input", () => { out.textContent = `${text.value}%`; set("text", Number(text.value)) })
     motion.addEventListener("change", () => set("motion", motion.checked ? "reduce" : "system"))

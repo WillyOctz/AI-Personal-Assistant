@@ -1,4 +1,5 @@
 import { $, el, api } from "./dom.js"
+import { panelGet, panelSet } from "./prefs.js"
 
 let ask = async () => null
 const run = async (out, command, after) => {
@@ -41,10 +42,20 @@ function button(label, aria, kind, onClick, disabled = false) {
 // -----------------------------------------------------------Files-------------------------------------
 function initFiles() {
     const form = $("files-form"), q = $("files-q"), out = $("files-results")
+    const mem = panelGet("files")
+    if (mem.q) q.value = mem.q
+    form.querySelectorAll("input[name=files-mode]").forEach((r) => { r.checked = r.value === (mem.mode || "name") })
+    $("files-explain").checked = Boolean(mem.explain)
+    const saveMode = () => panelSet("files", {
+        mode: form.querySelector("input[name=files-mode]:checked").value, explain: $("files-explain").checked })
+    form.querySelectorAll("input[name=files-mode], #files-explain").forEach((i) => i.addEventListener("change", saveMode))
+    document.addEventListener("nebula:panelsreset", () => { $("fp-goal-input").value = ""; $("apps-q").value = "" })
+    document.addEventListener("nebula:viewchanged", (e) => { if (e.detail === "files") q.select() })
     form.addEventListener("submit", (e) => {
         e.preventDefault()
         const text = q.value.trim().replace(/\s+/g, " ")
         if (!text) return
+        panelSet("files", { q: text })
         if (text.split(" ").length > 8) {
             out.replaceChildren(el("p", "muted", "Please use 8 words or fewer so I can understand it."))
             return
@@ -115,9 +126,12 @@ async function refreshFocus() {
 
 function initFocus() {
     const out = $("focus-results")
+    const mem = panelGet("focus")
+    if (mem.goal) $("fp-goal-input").value = mem.goal
     $("fp-start-form").addEventListener("submit", (e) => {
         e.preventDefault()
         const task = $("focus-task-input").value.trim()
+        if (task) panelSet("focus", { task })
         $("focus-task-input").value = ""
         run(out, task ? `focus on ${task}` : "start focus", refreshFocus)
     })
@@ -132,7 +146,7 @@ function initFocus() {
         e.preventDefault()
         const goal = $("fp-goal-input").value.trim()
         $("fp-goal-input").value = ""
-        if (goal) run(out, `set focus goal ${goal}`, refreshFocus)
+        if (goal) { panelSet("focus", { goal }); run(out, `set focus goal ${goal}`, refreshFocus) }
     })
     quick("focus-quick", [["Today's focus", "today focus stats"], ["This week", "weekly focus stats"],
         ["Streak", "focus streak"], ["Dashboard", "focus dashboard"]], out, refreshFocus)
@@ -187,6 +201,8 @@ async function refreshApps() {
 
 function initApps() {
     const out = $("apps-results")
+    const mem = panelGet("apps")
+    if (mem.q) $("apps-q").value = mem.q
     $("apps-form").addEventListener("submit", (e) => {
         e.preventDefault()
         const text = $("apps-q").value.trim()

@@ -6,6 +6,7 @@ import { decorateRow, keyboardList } from "./picker.js"
 import { initPanels } from "./panels.js"
 import { initApprovals, refreshPending } from "./approvals.js"
 import { initNotices, addNotice } from "./notices.js"
+import { archive, remember } from "./history.js"
 
 const messagesEl = $("messages")
 const form = $("chat-form")
@@ -136,7 +137,7 @@ async function runAction(a, button, row) {
         return
     }
 
-    const panel = row.closest(".panel-results")
+    const panel = row.closest(".panel-results") || document.getElementById(row.closest(".history-list")?.dataset.for || "")
     if (panel) {
         row.querySelectorAll("button").forEach((b) => { b.disabled = true })
         askInto(panel, a.command)
@@ -448,11 +449,14 @@ async function send(text, { echo = true} = {}) {
 }
 
 async function askInto(container, command) {
+    archive(container, (c) => askInto(container, c))
     container.setAttribute("aria-busy", "true")
     container.replaceChildren(el("p", "muted", "Working…"))
     try {
         const reply = await api("/chat", { method: "POST", body: JSON.stringify({ message: command }) })
-        container.replaceChildren(buildReply(reply))
+        const node = buildReply(reply)
+        container.replaceChildren(node)
+        remember(container, command, node)
         setStatus("Connected")
         return reply
     } catch (err) {

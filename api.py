@@ -237,6 +237,9 @@ class UIPrefs(BaseModel):
     motion: Literal["system", "reduce"] = "system"
     recent: list[str] = Field(default_factory=list)
     favorites: list[str] = Field(default_factory=list)
+    panels: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    
+PANEL_KEYS = {"files": {"q", "mode", "explain"}, "apps": {"q"}, "focus": {"task", "goal"}, "mail": {"unread_only"}}
     
 @app.get("/health")
 def health_check():
@@ -447,6 +450,13 @@ def clear_notices():
 def save_ui_prefs(prefs: UIPrefs):
     prefs.recent = [s[:60] for s in prefs.recent][:12]
     prefs.favorites = [s[:60] for s in prefs.favorites][:30]
+    prefs.panels = {
+        panel: {
+            k: (v[:120] if isinstance(v, str) else v) for k, v in vals.items()
+            if k in PANEL_KEYS[panel] and isinstance(v, (str, bool))
+        }
+        for panel, vals in prefs.panels.items() if panel in PANEL_KEYS
+    }
     memory.set_state_value("ui_prefs", prefs.model_dump())
     return prefs
     
