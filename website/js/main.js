@@ -5,6 +5,7 @@ import { initCommands } from "./commands.js"
 import { decorateRow, keyboardList } from "./picker.js"
 import { initPanels } from "./panels.js"
 import { initApprovals, refreshPending } from "./approvals.js"
+import { initNotices, addNotice } from "./notices.js"
 
 const messagesEl = $("messages")
 const form = $("chat-form")
@@ -98,6 +99,7 @@ function renderActions(actions) {
     for (const a of actions) {
         const b = el("button", `btn ${a.style || "default"}`, a.label)
         b.type = "button"
+        b.dataset.command = a.command || ""
         b.addEventListener("click", () => runAction(a, b, row))
         row.appendChild(b)
     }
@@ -106,6 +108,7 @@ function renderActions(actions) {
 }
 
 async function runAction(a, button, row) {
+    if (a.type === "view") { showView(a.value); return }
     if (a.type === "copy") {
         try {
             await navigator.clipboard.writeText(a.value || "")
@@ -619,12 +622,13 @@ function connectEvents() {
 
     source.addEventListener("notify", (event) => {
         const data = JSON.parse(event.data)
+        addNotice({ id: Number(event.lastEventId), kind: "notify", data, ts: Date.now() / 1000 }, { live: true })
         const m = addAssistantText(data.text)
         m.classList.add("notice")
-
         if (data.actions && data.actions.length) m.appendChild(renderActions(data.actions))
-
+        if (data.source === "mail") document.dispatchEvent(new Event("nebula:mail"))
         refreshToday()
+        refreshPending()
     })
 
     source.addEventListener("run_command", (event) => {
@@ -632,7 +636,7 @@ function connectEvents() {
         if (data.command) send(data.command)
     })
 
-    source.addEventListener("reminders_changed", refreshToday)
+    source.addEventListener("reminders_changed", () => { refreshToday(); refreshPending() })
     source.addEventListener("today_changed", refreshToday)
 }
 
@@ -748,6 +752,7 @@ async function init() {
     await refreshToday()
     await loadHistory()
     await refreshPending()
+    initNotices()
     connectEvents()
 }
 

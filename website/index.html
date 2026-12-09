@@ -16,6 +16,7 @@
             <strong>Nebula</strong>
             <span id="status" class="status" role="status">Connecting…</span>
         </div>
+        <button id="open-notices" class="icon-btn" type="button" aria-label="Notices" title="Notices">🔔<span id="notice-badge" class="badge" hidden></span></button>
         <button id="open-palette" class="icon-btn" type="button" aria-label="Search commands (Ctrl+K)" title="Search commands (Ctrl+K)">⌕</button>
         <button id="open-prefs" class="icon-btn" type="button" aria-label="Display and accessibility settings" title="Display settings">Aa</button>
         <a class="icon-link" href="/dev" aria-label="Developer console" title="Dev console">⚙</a>
@@ -35,6 +36,14 @@
         <p id="approval-more" class="muted"></p>
         <div id="approval-actions" class="actions"></div>
         <span id="approval-live" class="sr-only" aria-live="assertive"></span>
+    </section>
+
+    <section id="notice-strip" class="approval notice" role="status" aria-label="Notices while you were away" hidden>
+        <h2 id="notice-strip-title"></h2>
+        <div class="actions">
+            <button id="notice-review" class="btn primary" type="button">Review</button>
+            <button id="notice-dismiss" class="btn ghost" type="button">Dismiss</button>
+        </div>
     </section>
 
     <section id="view-chat" class="view" aria-label="Chat">
@@ -222,6 +231,17 @@
         </ul>
         <button class="btn primary" value="close">Done</button>
     </form>
+</dialog>
+
+<dialog id="notices" class="modal" aria-labelledby="notices-title">
+    <div class="palette-box">
+        <h2 id="notices-title">Notices</h2>
+        <ul id="notice-list" class="plain-list notice-list"></ul>
+        <div class="row">
+            <button id="notices-clear" class="btn ghost" type="button">Clear all</button>
+            <button id="notices-close" class="btn primary" type="button">Close</button>
+        </div>
+    </div>
 </dialog>
 
 <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
