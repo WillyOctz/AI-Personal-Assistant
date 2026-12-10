@@ -445,6 +445,10 @@ def notices(since: int = 0):
 def clear_notices():
     events.clear()
     return {"ok": True}
+
+@app.get("/apps/recent")
+def apps_recent(limit: int = 8):
+    return {"recent": app_finder.recent_launches(max(1, min(limit, 20)))}
     
 @app.put("/ui/prefs", response_model=UIPrefs)
 def save_ui_prefs(prefs: UIPrefs):

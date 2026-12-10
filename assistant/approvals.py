@@ -33,7 +33,12 @@ def _found_app(v):
                         {"label": "Cancel", "command": "no", "style": "ghost"}]
         }
         
-    return _yes_no(f"Open {v['name']}?", v["path"], expires_in=int(left))
+    actions = [{"label": "Yes", "command": "yes", "style": "primary"}]
+    if v.get("tier") in ("trusted", "standard"):
+        actions.append({"label": "Open and add to my apps", "command": f"open and register {v['name']}", "style": "default"})
+    actions.append({"label": "No", "command": "no", "style": "ghost"})
+    return {"title": f"Open {v['name']}?", "detail": v["path"], "typed": False,
+            "expires_in": int(left), "actions": actions}
 
 DESCRIBE = {
     "pending_found_app": _found_app,

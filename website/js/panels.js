@@ -185,6 +185,18 @@ async function refreshApps() {
             list.append(row(a.name, a.allowed ? "Launch allowed" : "Not allowed yet", btns))
         }
 
+        const rl = $("recent-list")
+        rl.replaceChildren()
+        if (!recent.recent.length) rl.append(el("li", "muted", "Nothing opened through me yet."))
+        for (const r of recent.recent) {
+            const note = r.registered ? "Already in your apps"
+                : r.can_register ? `Opened ${r.when}` : "Not added automatically (protected location)"
+            const btns = !r.registered && r.can_register
+                ? [button("Add to my apps", `Add ${r.name} to my apps`, "primary", () => run(out, `add recent app ${r.name}`, refreshApps))]
+                : []
+            rl.append(row(r.name, note, btns))
+        }
+
         const sl = $("sites-list")
         sl.replaceChildren()
         if (!sites.websites.length) sl.append(el("li", "muted", "None yet."))

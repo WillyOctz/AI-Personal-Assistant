@@ -523,6 +523,46 @@ def _extra_targets(query):
 def has_path_match(query):
     return any(e["conf"] >= 80 for e in _extra_targets(query))
 
+def recent_launches(limit=8):
+    reg = memory.get_app_registry()
+    reg_paths = {os.path.normcase(tools.split_command(e["command"])[0]) for e in reg.values()}
+    out, seen = [], set()
+    for ev in reversed(memory.get_app_launches(limit=None)):
+        if not str(ev["result"]).startswith("Opening"):
+            continue
+        target, _ = tools.split_command(ev["command"])
+        key = os.path.normcase(target)
+        if key in seen:
+            continue
+        seen.add(key)
+        shell = target.lower().startswith("shell:")
+        tier = "trusted" if shell else classify(target)
+        usable = os_apps.is_listed(target) if shell else os.path.isfile(target)
+        out.append({
+            "name": ev["app_name"], "path": target, "when": ev["timestamp"], "tier": tier,
+            "registered": key in reg_paths or ev["app_name"].lower() in reg,
+            "can_register": usable and tier in ("trusted", "standard")
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+def register_recent(name):
+    want = clean_query(name)
+    for r in recent_launches(30):
+        if clean_query(r["name"]) != want:
+            continue
+        if r["registered"]:
+            return f"{r['name']} is already in your apps."
+        if not r["can_register"]:
+            return "I don't add programs from protected or download-type places. Register it yourself: register app NAME as <path>"
+        if memory.get_app_registry_entry(r["name"]):
+            return f"A different program is already registered as {r['name']}. Use: update app {r['name']} as <path>"
+        memory.add_app_registry_entry(r["name"], f'"{r["path"]}"')
+        memory.set_app_allowed(r["name"], True)
+        return f"Added {r['name']}. From now on 'open {r['name']}' opens it directly."
+    return "I don't see anything in your recent launches."
+
 # ----------------------------------------------Offer/Approve----------------------------------------------
 def _fresh(pending):
     return pending and time.time() - pending.get("at", 0) < PENDING_TTL
@@ -544,10 +584,14 @@ def _ask(c):
     memory.set_state_value("pending_found_app", pending)
     where = f"{c['path']}\nFound via: {c['source']}"
     if not strict:
+        actions = [button("Yes", "yes", style="primary")]
+        if c["tier"] in ("trusted", "standard") and not memory.get_app_registry_entry(c["name"]):
+            actions.append(button("Open and add to my apps", f"open and register {c['name']}"))
+        actions.append(button("No", "no", style="ghost"))
         return Reply(say=f"I found {c['name']} on your PC ({c.get('conf', 100):.0f}% sure), dear. Shall I open it?",
                      detail=f"{where}\nReply yes to open it or no to cancel.", kind="confirm",
                      data={"title": f"Open {c['name']}", "subtitle": c["path"]},
-                     needs_confirmation=True, styled=True)
+                     needs_confirmation=True, actions=actions, styled=True)
     why = WHY[c["tier"]] if c["tier"] in ("risky", "protected") else None
     say = (f"I found {c['name']}, but it is in {why}. I need a stronger approval for that." if why
            else f"I found {c['name']}. You asked me to get typed approval for every program I find by search.")
@@ -676,14 +720,20 @@ def _confirmed(pending):
 
 confirmable("pending_found_app", _confirmed, lambda p: f"Okay, I won't open {p['name']}.")
 
-def approve(name):
+def approve(name, remember_after=False):
     pending = memory.get_state_value("pending_found_app")
     if not pending:
         return "Nothing is waiting for approval."
     if clean_query(name) != clean_query(pending["name"]):
         return f"That doesn't match what I'm holding: {pending['name']}."
+    if remember_after and (pending.get("strict") or pending["tier"] not in ("trusted", "standard")):
+        return "I only remember programs from normal install places. Use 'allow opening' to open it once."
     memory.clear_state_value("pending_found_app")
-    return _launch(pending)
+    result = _launch(pending)
+    text = result.say if isinstance(result, Reply) else str(result)
+    if remember_after and text.startswith("Opening"):
+        return Reply(say=text, detail=remember(), styled=True)
+    return result
 
 def remember():
     last = memory.get_state_value("last_found_app")

@@ -92,3 +92,12 @@ def scan_apps(ctx):
 @command("app_search_status", "memory", patterns=("app search status", "app index status"))
 def app_search_status(ctx):
     return app_finder.status_text()
+
+@command("add_recent_app", "action", prefixes=("add recent app ",),
+         help="Register a program I opened recently: add recent app opera")
+def add_app_recent_app(ctx):
+    return app_finder.register_recent(ctx.rest("add recent app "))
+
+@command("open_and_register", "action", prefixes=("open and register ",))
+def open_and_register(ctx):
+    return app_finder.approve(ctx.rest("open and register "), remember_after=True)
