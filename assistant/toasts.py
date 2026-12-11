@@ -21,6 +21,9 @@ TITLES = {
 }
 ALLOWED_COMMANDS = ("resume project #", "start focus", "daily recap")
 
+def info_toast(title, body, buttons=()):
+    _show(title, body[:200], list(buttons)[:2])
+
 def _on_activated(args):
     params = parse_qs(getattr(args, "arguments", "")or "")
     action = params.get("a", [""])[0]
@@ -46,6 +49,9 @@ def _on_activated(args):
         elif action == "snooze":
             from assistant import companion
             companion.snooze_nudges()
+        elif action == "skipstartup":
+            from assistant import startup_apps
+            startup_apps.skip()
         elif hooks.get("show"):
             hooks["show"]()
     except Exception:

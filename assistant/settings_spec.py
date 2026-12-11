@@ -26,6 +26,14 @@ SPEC = {
     "app_pick_auto":         ("Apps", "int", 85, (50, 100), "Confidence needed to offer one program without a list"),
     "app_pick_min":          ("Apps", "int", 55, (20, 95), "Lowest confidence worth showing in the list"),
     "app_search_strict_all": ("Apps", "bool", False, None, "Require typed approval for every program found by search, even in Program Files"),
+    "startup_apps_enabled":  ("Startup", "bool", True, None, "Launch my startup apps after Windows starts"),
+    "startup_delay_seconds": ("Startup", "int", 20, (0, 300), "Wait this long after Windows starts (Skip is offered)"),
+    "startup_gap_seconds":   ("Startup", "int", 3, (0, 60), "Pause between launching two apps"),
+    "startup_window_minutes": ("Startup", "int", 10, (1, 120), "Only auto-run within this long after boot, unless Windows started Nebula"),
+    "mail_enabled":          ("Mail", "bool", False, None, "Check my Gmail inbox in the background"),
+    "mail_poll_minutes":     ("Mail", "int", 5, (1, 60), "Minutes between mail checks"),
+    "mail_primary_only":     ("Mail", "bool", True, None, "Only the Primary tab (skip Promotions and Social)"),
+    "mail_toast_details":    ("Mail", "bool", False, None, "Show sender and subject in Windows notifications (they may appear on your lock screen)"),
 }
 
 def get(key):
