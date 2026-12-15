@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Any, Literal
 from datetime import date
-from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog, approvals
+from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog, approvals, app_finder, mailwatch
 from assistant.runtime import BRAIN_LOCK, hooks, ui_state
 
 import logging
@@ -48,6 +48,10 @@ mimetypes.add_type("text/css", ".css")
 
 class MessageRequest(BaseModel):
     message: str
+    
+class MailConnect(BaseModel):
+    address: str = Field(..., max_length=254)
+    app_password: str = Field(..., max_length=64)
     
 class ReplyAction(BaseModel):
     label: str
@@ -369,6 +373,26 @@ def startup_message():
     return {
         "message": get_startup_notification_message(),
     }
+    
+@app.get("/mail/status")
+def mail_status():
+    return mailwatch.snapshot()
+
+@app.post("/mail/connect")
+def mail_connect(req: MailConnect):
+    result = mailwatch.connect(req.address.strip(), req.app_password.replace(" ", ""))
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return {"ok": True}
+
+@app.post("/mail/check")
+def mail_check():
+    return mailwatch.check()
+
+@app.post("/mail/disconnect")
+def mail_disconnect():
+    mailwatch.disconnect()
+    return {"ok": True}
     
 @app.get("/conversation", response_model=ConversationResponse)
 def conversation_history(limit: int = 5):

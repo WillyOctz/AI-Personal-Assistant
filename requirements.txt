@@ -15,6 +15,7 @@ watchdog
 psutil
 fastembed
 numpy
+keyring
 
 # playwright
 pytest-playwright
