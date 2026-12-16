@@ -99,5 +99,12 @@
   "companion_status": {"title": "What are you tracking?", "category": "settings"},
   "activity_recap": {"title": "Recap my day", "category": "settings"},
   "forget_activity": {"title": "Erase tracked activity", "category": "settings", "template": "forget activity {scope}", "risk": "destructive",
-    "fields": {"scope": {"label": "today or all", "placeholder": "today", "sample": "today"}}}
+    "fields": {"scope": {"label": "today or all", "placeholder": "today", "sample": "today"}}},
+
+  "startup_app_add": {"title": "Start an app automatically", "category": "apps", "template": "startup app add {name}", "fields": {"name": {"label": "Registered app", "sample": "chrome"}}},
+  "startup_app_remove": {"title": "Stop starting an app automatically", "category": "apps", "template": "startup app remove {name}", "fields": {"name": {"label": "Registered app", "sample": "chrome"}}},
+  "show_startup_apps": {"title": "Show startup apps", "category": "apps"},
+  "run_startup_apps": {"title": "Run startup apps now", "category": "apps"},
+  "add_recent_app": {"title": "Add a recently opened program to my apps", "category": "apps", "template": "add recent app {name}", "fields": {"name": {"label": "Name", "sample": "opera"}}},
+  "open_and_register": {"hide": true}, "skip_startup_apps": {"hide": true}
 }

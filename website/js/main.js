@@ -7,6 +7,7 @@ import { initPanels } from "./panels.js"
 import { initApprovals, refreshPending } from "./approvals.js"
 import { initNotices, addNotice } from "./notices.js"
 import { archive, remember } from "./history.js"
+import { initMail } from "./mail.js"
 
 const messagesEl = $("messages")
 const form = $("chat-form")
@@ -155,8 +156,8 @@ async function runAction(a, button, row) {
 }
 
 /* -------------------------------------CARD RENDERERS---------------------------- */
-const VIEWS = ["chat", "files", "focus", "apps", "commands"]
-const MAIN_FOCUS = { chat: "message-input", files: "files-q", focus: "focus-task-input", apps: "apps-q", commands: "cmd-search" }
+const VIEWS = ["chat", "files", "focus", "apps", "commands", "mails"]
+const MAIN_FOCUS = { chat: "message-input", files: "files-q", focus: "focus-task-input", apps: "apps-q", commands: "cmd-search", mail: "mail-address" }
 let currentView = "chat"
 let palette = null
 
@@ -639,6 +640,8 @@ function connectEvents() {
         const data = JSON.parse(event.data)
         if (data.command) send(data.command)
     })
+
+    source.addEventListener("mail_changed", () => document.dispatchEvent(new Event("nebula:mail")))
 
     source.addEventListener("reminders_changed", () => { refreshToday(); refreshPending() })
     source.addEventListener("today_changed", refreshToday)
