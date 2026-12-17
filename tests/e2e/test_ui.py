@@ -174,6 +174,41 @@ def test_apps_panel_opens_by_name_and_shows_empty_state(app):
         app.keyboard.press("Enter")
     assert info.value.post_data_json["message"] == "open opera"
 
+def test_history_expires_stale_buttons_and_offers_run_again(app):
+    calls = iter([
+        reply("Closest matches:", "file_list", {"folder": "x", "query": "x", "items": [
+            {**ITEMS[0], "actions": [{"label": "Pick", "type": "command", "command": "use found app 1", "style": "primary"}]}]}),
+        reply("Second search")])
+    app.route("**/chat", lambda route: route.fulfill(json=next(calls)))
+    app.locator("#nav-files").click()
+    for text in ("first thing", "second thing"):
+        app.locator("#files-q").fill(text)
+        app.keyboard.press("Enter")
+    expect(app.locator("details.history summary")).to_have_text("Previous results (1)")
+    app.locator("details.history summary").click()
+    expect(app.locator(".history-list").get_by_role("button", name="Pick (expired)")).to_be_disabled()
+    expect(app.get_by_role("button", name=re.compile("Run again"))).to_be_visible()
+
+
+def test_files_panel_remembers_the_last_query_across_reloads(app):
+    app.route("**/chat", lambda route: route.fulfill(json=reply("ok")))
+    app.locator("#nav-files").click()
+    app.locator("#files-q").fill("burgen invoice")
+    app.keyboard.press("Enter")
+    app.wait_for_timeout(700)                                            # prefs are saved after a short debounce
+    app.reload()
+    app.wait_for_function("document.getElementById('status').textContent === 'Connected'")
+    app.locator("#nav-files").click()
+    expect(app.locator("#files-q")).to_have_value("burgen invoice")
+
+
+def test_notice_reaches_the_bell_and_dialog(app):
+    from assistant import events
+    events.publish("notify", {"text": "Mail: 3 unread in the last 24 hours.", "actions": []})
+    expect(app.locator("#notice-badge")).to_be_visible()
+    app.locator("#open-notices").click()
+    expect(app.locator("#notice-list")).to_contain_text("Mail: 3 unread")
+    expect(app.locator("#notice-badge")).to_be_hidden()
 
 # ------------------------------------------------------------------------- approvals
 def test_approval_banner_answers_without_typing(app):

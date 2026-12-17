@@ -29,3 +29,10 @@
 {"text": "focus streak", "intent": "focus_streak"}
 {"text": "enable website opening", "intent": "enable_website_opening"}
 {"text": "allow opening opera", "intent": "allow_opening"}
+{"text": "startup app add chrome", "intent": "startup_app_add"}
+{"text": "show startup apps", "intent": "show_startup_apps"}
+{"text": "run startup apps", "intent": "run_startup_apps"}
+{"text": "skip startup apps", "intent": "skip_startup_apps"}
+{"text": "start with windows", "intent": "windows_autostart_on"}
+{"text": "add recent app opera", "intent": "add_recent_app"}
+{"text": "open and register opera", "intent": "open_and_register"}
