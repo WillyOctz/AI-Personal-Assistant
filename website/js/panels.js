@@ -156,12 +156,27 @@ function initFocus() {
 // ---------------------------------------------------Apps---------------------------------------------
 async function refreshApps() {
     const out = $("apps-results")
+    const safe = (p, fallback) => p.catch(() => fallback)
     try {
-        const [apps, sites, auto] = await Promise.all([api("/apps"), api("/websites"), api("/automation/status")])
+        const [apps, sites, auto, recent, startup] = await Promise.all([
+            api("/apps"), api("/websites"), api("/automation/status"),
+            safe(api("/apps/recent"), { recent: [] }),
+            safe(api("/startup/status"), { apps: [], windows_autostart: false, delay: 20, launching_enabled: false }),
+        ])
         const appsOn = auto.apps.launching_enabled, sitesOn = auto.websites.opening_enabled
-        $("apps-status").textContent = 
+        $("apps-status").textContent =
             `App launching ${appsOn ? "on" : "off"} · website opening ${sitesOn ? "on" : "off"} · ` +
             `${apps.apps.length} apps · ${sites.websites.length} websites`
+
+        const sline = $("apps-startup")
+        if (sline) sline.textContent = startup.windows_autostart
+            ? `Nebula starts with Windows. Startup apps launch ${startup.delay}s later${startup.launching_enabled ? "" : " (but app launching is off)"}.`
+            : "Nebula does not start with Windows yet."
+        const st = $("startup-toggle")
+        if (st) {
+            st.textContent = startup.windows_autostart ? "Stop starting with Windows" : "Start Nebula with Windows"
+            st.onclick = () => run(out, startup.windows_autostart ? "disable start with windows" : "start with windows", refreshApps)
+        }
 
         const toggles = $("apps-toggles")
         toggles.replaceChildren()
@@ -173,16 +188,6 @@ async function refreshApps() {
             b.type = "button"
             b.addEventListener("click", () => run(out, command, refreshApps))
             toggles.append(b)
-        }
-
-        const list = $("apps-list")
-        list.replaceChildren()
-        if (!apps.apps.length) list.append(el("li", "muted", "None yet. Try “Scan this PC”, or type: add app chrome"))
-        for (const a of apps.apps) {
-            const btns = a.allowed
-                ? [button("Open", `Open ${a.name}`, "primary", () => run(out, `open ${a.name}`, refreshApps))]
-                : [button("Allow", `Allow launching ${a.name}`, "danger", () => run(out, `allow app ${a.name}`, refreshApps))]
-            list.append(row(a.name, a.allowed ? "Launch allowed" : "Not allowed yet", btns))
         }
 
         const rl = $("recent-list")
@@ -197,6 +202,27 @@ async function refreshApps() {
             rl.append(row(r.name, note, btns))
         }
 
+        const list = $("apps-list")
+        list.replaceChildren()
+        if (!apps.apps.length) list.append(el("li", "muted", "None yet. Try “Scan this PC”, or type: add app chrome"))
+        for (const a of apps.apps) {
+            const btns = a.allowed
+                ? [button("Open", `Open ${a.name}`, "primary", () => run(out, `open ${a.name}`, refreshApps))]
+                : [button("Allow", `Allow launching ${a.name}`, "danger", () => run(out, `allow app ${a.name}`, refreshApps))]
+
+            const cb = el("input")                                   // start automatically box
+            cb.type = "checkbox"
+            cb.checked = startup.apps.includes(a.name)
+            cb.disabled = !a.allowed                                
+            const label = el("label", "check")
+            label.append(cb, document.createTextNode(" Start automatically"))
+            cb.addEventListener("change", () =>
+                run(out, `${cb.checked ? "startup app add" : "startup app remove"} ${a.name}`, refreshApps))
+            btns.unshift(label)
+
+            list.append(row(a.name, a.allowed ? "Launch allowed" : "Not allowed yet", btns))
+        }
+
         const sl = $("sites-list")
         sl.replaceChildren()
         if (!sites.websites.length) sl.append(el("li", "muted", "None yet."))
@@ -206,7 +232,8 @@ async function refreshApps() {
                 : [button("Allow", `Allow opening ${w.name}`, "danger", () => run(out, `allow website ${w.name}`, refreshApps))]
             sl.append(row(w.name, w.url, btns))
         }
-    } catch (_) {
+    } catch (err) {
+        console.error("refreshApps failed", err)                     
         $("apps-status").textContent = "Apps are unavailable."
     }
 }
@@ -220,6 +247,7 @@ function initApps() {
         const text = $("apps-q").value.trim()
         if (text) run(out, `open ${text}`, refreshApps)
     })
+    $("startup-run").addEventListener("click", () => run($("apps-results"), "run startup apps", refreshApps))
     quick("apps-quick", [["Scan this PC", "scan apps"], ["Re-read Windows apps", "refresh app list"],
         ["Check apps", "check apps"], ["Search status", "app search status"]], out, refreshApps)
 }

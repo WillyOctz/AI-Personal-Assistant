@@ -156,7 +156,7 @@ async function runAction(a, button, row) {
 }
 
 /* -------------------------------------CARD RENDERERS---------------------------- */
-const VIEWS = ["chat", "files", "focus", "apps", "commands", "mails"]
+const VIEWS = ["chat", "files", "mail", "focus", "apps", "commands"]
 const MAIN_FOCUS = { chat: "message-input", files: "files-q", focus: "focus-task-input", apps: "apps-q", commands: "cmd-search", mail: "mail-address" }
 let currentView = "chat"
 let palette = null
@@ -760,6 +760,7 @@ async function init() {
     await loadHistory()
     await refreshPending()
     initNotices()
+    initMail()
     connectEvents()
 }
 
