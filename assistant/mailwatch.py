@@ -9,6 +9,8 @@ from email import policy
 from email.utils import parseaddr, parsedate_to_datetime
 
 from assistant import events, memory, settings_spec as S
+from urllib.parse import quote
+from assistant import events, mail_rules, memory, settings_spec as S
 
 try:
     import keyring
@@ -22,6 +24,9 @@ MAX_ITEMS = 30
 _UID = re.compile(rb"UID (\d+)")
 _FLAGS = re.compile(rb"FLAGS \(([^)]*)\)")
 OPEN_MAIL = {"label": "Open Mail", "type": "view", "value": "mail", "style": "primary"}
+_THRID = re.compile(rb"X-GM-THRID (\d+)")
+_LABELS = re.compile(rb'X-GM-LABELS \(((?:[^()"]|"[^"]*")*)\)')
+_LABEL_TOKEN = re.compile(r'"([^"]*)"|(\S+)')
 
 _check_lock = threading.Lock()
 _stop, _wake = threading.Event(), threading.Event()
@@ -37,6 +42,14 @@ def _clean(text, n):
 def imap_date(d):
     return f"{d.day:02d}-{MONTHS[d.month - 1]}-{d.year}"
 
+def parse_labels(raw):
+    out = []
+    for quoted, bare in _LABEL_TOKEN.findall(raw.decode("utf-8", "ignore")):
+        label = (quoted or bare).lstrip("\\").lower()
+        if label:
+            out.append(label)
+    return out
+
 def parse_fetch(parts, uidvalidity="0"):
     items = []
     for part in parts:
@@ -48,6 +61,7 @@ def parse_fetch(parts, uidvalidity="0"):
             continue
         flags = _FLAGS.search(meta)
         seen = b"\\Seen" in (flags.group(1) if flags else b"")
+        thr, lab = _THRID.search(meta), _LABELS.search(meta)
         try:
             msg = email.message_from_bytes(raw, policy=policy.default)
             name, addr = parseaddr(str(msg.get("From", "")))
@@ -59,11 +73,11 @@ def parse_fetch(parts, uidvalidity="0"):
                 stamp = ""
         except Exception:
             continue
-        
         uid = m.group(1).decode()
         items.append({"key": f"{uidvalidity}:{uid}", "uid": int(uid), "from": _clean(name or addr, 60) or "(unknown)",
-                      "subject": subject, "when": stamp, "unread": not seen})
-        
+                      "addr": _clean(addr, 120).lower(), "subject": subject, "when": stamp, "unread": not seen,
+                      "thrid": thr.group(1).decode() if thr else None,
+                      "labels": parse_labels(lab.group(1)) if lab else []})
     items.sort(key=lambda i: -i["uid"])
     return items
 
@@ -97,7 +111,7 @@ def _fetch(conn, primary_only):
     uids = _search(conn, primary_only)[-MAX_ITEMS:]
     if not uids:
         return []
-    typ, parts = conn.uid("FETCH", b",".join(uids).decode(), "(FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
+    typ, parts = conn.uid("FETCH", b",".join(uids).decode(), "(FLAGS X-GM-THRID X-GM-LABELS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
     return parse_fetch(parts, uidvalidity) if typ == "OK" else []
 
 def snapshot():
