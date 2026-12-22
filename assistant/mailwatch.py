@@ -94,6 +94,70 @@ def _explain(err):
         return "I couldn't reach Gmail. Check your internet connection."
     return "Gmail returned an error. Try again later."
 
+def _find(key):
+    return next((i for i in _latest["items"] if i["key"] == key), None)
+
+def open_url(key):
+    item = _find(key)
+    if not item:
+        return None
+    base = f"https://mail.google.com/mail/?authuser={quote(_latest['address'], safe='@')}"
+    thread = item.get("thrid") 
+    return f"{base}#all/{int(thread):x}" if thread and thread.isdigit() else f"{base}#inbox"
+
+def open_in_browser(key):
+    if not memory.get_setting("real_website_opening", False):
+        return {"ok": False, "error": "Website opening is off. Say: enable website opening"}
+    url = open_url(key)
+    if not url:
+        return {"ok": False, "error": "That message is no longer in my list. Press Check now."}
+    from assistant import tools
+    result = tools.open_website_url("Gmail", url)
+    return {"ok": result.startswith("Opening"), "error": None if result.startswith("Opening") else result}
+
+def mark_read(key):
+    if not S.get("mail_allow_write"):
+        return {"ok": False, "error": "Marking mail as read is off. Turn it on with: set setting mail_allow_write on"}
+    item = _find(key)
+    validity, _, uid = key.partition(":")
+    if not item or not uid.isdigit():
+        return {"ok": False, "error": "That message is no longer in my list. Press Check now."}
+    with _check_lock:
+        try:
+            conn = _login()
+        except Exception as err:
+            return {"ok": False, "error": _explain(err)}
+        try:
+            conn.select("INBOX")                                        # writable, but only this one flag is ever set
+            try:
+                current = conn.response("UIDVALIDITY")[1][0].decode()
+            except Exception:
+                current = "0"
+            if current != validity:                                     # UIDs may now point at different messages
+                return {"ok": False, "error": "Your mailbox was re-indexed. Press Check now and try again."}
+            typ, _ = conn.uid("STORE", uid, "+FLAGS", "(\\Seen)")
+            if typ != "OK":
+                return {"ok": False, "error": "Gmail refused the change."}
+        except Exception as err:
+            log.warning("mark read failed: %s", type(err).__name__)
+            return {"ok": False, "error": _explain(err)}
+        finally:
+            try:
+                conn.logout()
+            except Exception:
+                pass
+    item["unread"] = False
+    _latest["unread"] = sum(1 for i in _latest["items"] if i["unread"])
+    events.publish("mail_changed", {})
+    return {"ok": True, "error": None}
+
+def rule_from(key, action):
+    item = _find(key)
+    if not item or not item.get("addr"):
+        return {"ok": False, "error": "That message is no longer in my list."}
+    ok, msg = mail_rules.add(action, "sender", item["addr"])
+    return {"ok": ok, "error": None if ok else msg}
+
 def _search(conn, primary_only):
     if primary_only:
         typ, data = conn.uid("SEARCH", "X-GM-RAW", '"category:primary newer_than:1d"')
@@ -114,8 +178,21 @@ def _fetch(conn, primary_only):
     typ, parts = conn.uid("FETCH", b",".join(uids).decode(), "(FLAGS X-GM-THRID X-GM-LABELS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
     return parse_fetch(parts, uidvalidity) if typ == "OK" else []
 
+def _login():
+    address = memory.get_state_value("mail_address")
+    if not address or keyring is None:
+        raise ValueError("not connected")
+    password = keyring.get_password(SERVICE, address)
+    if not password:
+        raise ValueError("no saved password")
+    return _open(address, password)
+
 def snapshot():
-    return {**_latest, "items": list(_latest["items"])}
+    rules = mail_rules.load()
+    items = [{"key": i["key"], "from": i["from"], "subject": i["subject"], "when": i["when"],
+              "unread": i["unread"], "rule": mail_rules.classify(i, rules)} for i in _latest["items"]]
+    base = {k: v for k, v in _latest.items() if k != "items"}
+    return {**base, "items": items, "write": S.get("mail_allow_write")}
 
 def _quiet():
     from assistant.notifier import _quiet_now
@@ -138,10 +215,7 @@ def check():
             _latest.update(connected=False, error=None)
             return snapshot()
         try:
-            password = keyring.get_password(SERVICE, address)
-            if not password:
-                raise ValueError("no saved password")
-            conn = _open(address, password)
+            conn = _login()
             try:
                 items = _fetch(conn, S.get("mail_primary_only"))
             finally:
@@ -150,21 +224,26 @@ def check():
                 except Exception:
                     pass
         except Exception as err:
-            log.warning("mail check failed: %s", type(err).__name__)          # never log the message text or the password
+            log.warning("mail check failed: %s", type(err).__name__)       # never log message text or the password
             _latest.update(connected=True, address=address, error=_explain(err))
             return snapshot()
 
+        rules, default_on = mail_rules.load(), S.get("mail_notify_default")
         unread = [i for i in items if i["unread"]]
-        fresh = [i for i in unread if i["key"] not in _session["seen"]]
-        _session["seen"].update(i["key"] for i in unread)
+        loud = [i for i in unread
+                if (r := mail_rules.classify(i, rules)) == "vip" or (r is None and default_on)]
+        fresh = [i for i in loud if i["key"] not in _session["seen"]]
+        _session["seen"].update(i["key"] for i in unread)             # muted ones count as seen: changing a rule never floods you
         _latest.update(connected=True, address=address, items=items, unread=len(unread), error=None, checked_at=time.time())
 
         if not _quiet():
             detail = ""
             if S.get("mail_toast_details") and fresh:
                 detail = "\n" + "\n".join(f"{i['from']}: {i['subject']}" for i in fresh[:3])
-            if _session["first"] and unread:
-                _tell(f"Mail: {len(unread)} unread in the last 24 hours.{detail}")
+            hidden = len(unread) - len(loud)
+            note = f" ({hidden} muted)" if hidden else ""
+            if _session["first"] and loud:
+                _tell(f"Mail: {len(loud)} unread in the last 24 hours{note}.{detail}")
             elif not _session["first"] and fresh:
                 _tell(f"{len(fresh)} new email{'s' if len(fresh) != 1 else ''}.{detail}")
         _session["first"] = False
