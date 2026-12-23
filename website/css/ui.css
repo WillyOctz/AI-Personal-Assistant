@@ -47,6 +47,7 @@
 .seg { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; border: 0; font-size: 0.8125rem; color: var(--muted); }
 .panel-results { display: flex; flex-direction: column; gap: 8px; }
 .panel-results:empty { display: none; }
+.mini-form select { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
 
 /* Commands browser */
 .cmd-toolbar { display: flex; gap: 10px; align-items: center; }

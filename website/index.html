@@ -187,7 +187,9 @@
                 <input id="mail-password" type="password" autocomplete="off" required aria-describedby="mail-help"></label>
             <p id="mail-help" class="muted">1. Turn on 2-Step Verification in your Google account.
                 2. Create an App password named “Nebula”. 3. Paste the 16-character code here.
-                Nebula can only read your inbox. The code is kept in Windows Credential Manager, not in Nebula’s files.</p>
+                Nebula’s code only reads your inbox (it changes a message’s read state only if you switch that on and click it).
+                The code itself gives full mail access on Google’s side, so keep it private and revoke it in your Google account if you stop using Nebula.
+                It is stored in Windows Credential Manager, not in Nebula’s files.</p>
             <button class="btn primary" type="submit">Connect</button>
         </form>
         <div id="mail-actions" class="row" hidden>
@@ -196,6 +198,21 @@
             <label class="check"><input id="mail-unread" type="checkbox"> Unread only</label>
         </div>
         <ul id="mail-list" class="plain-list"></ul>
+        <details id="mail-rules-box" class="history">
+            <summary>Who gets through (notification rules)</summary>
+            <label class="check"><input id="mail-default" type="checkbox"> Notify for mail that matches no rule</label>
+            <ol id="mail-rules" class="history-list"></ol>
+            <form id="mail-rule-form" class="mini-form">
+                <label class="sr-only" for="mail-rule-action">Action</label>
+                <select id="mail-rule-action"><option value="vip">Always notify</option><option value="mute">Mute</option></select>
+                <label class="sr-only" for="mail-rule-field">Match on</label>
+                <select id="mail-rule-field"><option value="sender">sender</option><option value="domain">domain</option>
+                    <option value="subject">subject contains</option><option value="label">Gmail label</option></select>
+                <label class="sr-only" for="mail-rule-value">Text to match</label>
+                <input id="mail-rule-value" type="text" maxlength="80" required placeholder="boss@work.com" autocomplete="off">
+                <button class="btn" type="submit">Add rule</button>
+            </form>
+        </details>
     </section>
 
     <section id="view-commands" class="view" aria-label="Commands" hidden>

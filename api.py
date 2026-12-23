@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Any, Literal
 from datetime import date
-from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog, approvals, app_finder, mailwatch
+from assistant import memory, focus, apps, websites, llm, events, file_index, indexer, monitor, pins, catalog, approvals, app_finder, mailwatch, mail_rules
 from assistant.runtime import BRAIN_LOCK, hooks, ui_state
 
 import logging
@@ -52,6 +52,20 @@ class MessageRequest(BaseModel):
 class MailConnect(BaseModel):
     address: str = Field(..., max_length=254)
     app_password: str = Field(..., max_length=64)
+    
+class MailRuleIn(BaseModel):
+    action: Literal["vip", "mute"]
+    field: Literal["sender", "domain", "subject", "label"]
+    value: str = Field(..., min_length=1, max_length=80)
+
+class MailKey(BaseModel):
+    key: str = Field(..., max_length=40)
+
+class MailFromKey(MailKey):
+    action: Literal["vip", "mute"]
+
+class MailDefault(BaseModel):
+    on: bool
     
 class ReplyAction(BaseModel):
     label: str
@@ -244,6 +258,11 @@ class UIPrefs(BaseModel):
     panels: dict[str, dict[str, Any]] = Field(default_factory=dict)
     
 PANEL_KEYS = {"files": {"q", "mode", "explain"}, "apps": {"q"}, "focus": {"task", "goal"}, "mail": {"unread_only"}}
+
+def _ok_or_400(result):
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return {"ok": True}
     
 @app.get("/health")
 def health_check():
@@ -388,6 +407,37 @@ def mail_connect(req: MailConnect):
 @app.post("/mail/check")
 def mail_check():
     return mailwatch.check()
+
+@app.get("/mail/rules")
+def mail_rules_list():
+    return {"rules": [{"n": i, "text": mail_rules.describe(r)} for i, r in enumerate(mail_rules.load(), 1)]}
+
+@app.post("/mail/rules")
+def mail_rules_add(req: MailRuleIn):
+    ok, msg = mail_rules.add(req.action, req.field, req.value)
+    return _ok_or_400({"ok": ok, "error": msg})
+
+@app.delete("/mail/rules/{n}")
+def mail_rules_remove(n: int):
+    ok, msg = mail_rules.remove(n)
+    return _ok_or_400({"ok": ok, "error": msg})
+
+@app.post("/mail/rule-from")
+def mail_rule_from(req: MailFromKey):
+    return _ok_or_400(mailwatch.rule_from(req.key, req.action))
+
+@app.post("/mail/default")
+def mail_default(req: MailDefault):
+    memory.set_setting("mail_notify_default", req.on)
+    return {"ok": True}
+
+@app.post("/mail/open")
+def mail_open(req: MailKey):
+    return _ok_or_400(mailwatch.open_in_browser(req.key))
+
+@app.post("/mail/mark-read")
+def mail_mark_read(req: MailKey):
+    return _ok_or_400(mailwatch.mark_read(req.key))
 
 @app.post("/mail/disconnect")
 def mail_disconnect():
